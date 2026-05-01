@@ -1,0 +1,150 @@
+import React, { useState } from 'react';
+import { useLanguage } from '@/lib/i18n.jsx';
+import { saveCustomQuestionsFromJSON, CATEGORIES } from '@/lib/quizData';
+import { Button } from '@/components/ui/button';
+import { Textarea } from '@/components/ui/textarea';
+import { Label } from '@/components/ui/label';
+import { Save, Copy, Check } from 'lucide-react';
+import { toast } from 'sonner';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+
+export default function JsonEditor({ onSave }) {
+  const { t } = useLanguage();
+  const [jsonText, setJsonText] = useState('');
+  const [copied, setCopied] = useState(false);
+  const [selectedCategory, setSelectedCategory] = useState('variables');
+  const [selectedDifficulty, setSelectedDifficulty] = useState('beginner');
+
+  const getDynamicExample = () => {
+    return `[
+  {
+    "category": "${selectedCategory}",
+    "difficulty": "${selectedDifficulty}",
+    "question": {
+      "en": "Your question here...",
+      "ka": "თქვენი შეკითხვა ქართულად...",
+      "ru": "Ваш вопрос на русском..."
+    },
+    "options": {
+      "en": ["Option 1", "Option 2", "Option 3", "Option 4"],
+      "ka": ["ვარიანტი 1", "ვარიანტი 2", "ვარიანტი 3", "ვარიანტი 4"],
+      "ru": ["Вариант 1", "Вариант 2", "Вариант 3", "Ваრიант 4"]
+    },
+    "correctIndex": 0,
+    "explanation": {
+      "en": "Explanation why Option 1 is correct.",
+      "ka": "ახსნა, თუ რატომ არის ვარიანტი 1 სწორი.",
+      "ru": "Объяснение, почему Вариант 1 правильный."
+    }
+  }
+]`;
+  };
+
+  const handleCopy = () => {
+    navigator.clipboard.writeText(getDynamicExample());
+    setCopied(true);
+    toast.success(t('copied') || 'Copied to clipboard');
+    setTimeout(() => setCopied(false), 2000);
+  };
+
+  const handleSave = async () => {
+    if (!jsonText.trim()) {
+      toast.error(t('pasteJsonError') || 'Please paste some JSON first');
+      return;
+    }
+    try {
+      const parsed = JSON.parse(jsonText);
+      const questions = Array.isArray(parsed) ? parsed : [parsed];
+      
+      try {
+        await saveCustomQuestionsFromJSON(questions);
+        setJsonText('');
+        onSave?.();
+        toast.success(t('saveSuccess') || `${questions.length} question(s) saved successfully!`);
+      } catch (err) {
+        toast.error(t('saveFail') || 'Failed to save question(s) to server');
+      }
+    } catch {
+      toast.error(t('invalidJson') || 'Invalid JSON format');
+    }
+  };
+
+  return (
+    <div className="space-y-6">
+      <div className="space-y-3">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <Label className="text-sm font-medium text-foreground/80">
+            {t('jsonExample')}
+          </Label>
+          
+          <div className="flex items-center gap-2 flex-wrap">
+            <Select value={selectedCategory} onValueChange={setSelectedCategory}>
+              <SelectTrigger className="w-[140px] h-9 bg-secondary/50 border-border/40">
+                <SelectValue placeholder="Category" />
+              </SelectTrigger>
+              <SelectContent>
+                {CATEGORIES.map(cat => (
+                  <SelectItem key={cat} value={cat}>
+                    {cat.charAt(0).toUpperCase() + cat.slice(1)}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+
+            <Select value={selectedDifficulty} onValueChange={setSelectedDifficulty}>
+              <SelectTrigger className="w-[160px] h-9 bg-secondary/50 border-border/40">
+                <SelectValue placeholder="Difficulty" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="beginner">{t('beginner') || 'Beginner'}</SelectItem>
+                <SelectItem value="intermediate">{t('intermediate') || 'Intermediate'}</SelectItem>
+                <SelectItem value="advanced">{t('advanced') || 'Advanced'}</SelectItem>
+              </SelectContent>
+            </Select>
+
+            <Button 
+              variant="outline" 
+              size="sm" 
+              onClick={handleCopy}
+              className="h-9 gap-2 bg-secondary/50 border-border/40 hover:bg-secondary"
+            >
+              {copied ? <Check className="w-4 h-4 text-green-500" /> : <Copy className="w-4 h-4" />}
+              {t('copy') || 'Copy'}
+            </Button>
+          </div>
+        </div>
+
+        <div className="bg-[#1e1e2e] border border-border/40 rounded-2xl p-6 overflow-hidden">
+          <pre className="text-[13px] text-blue-300/90 whitespace-pre font-mono leading-relaxed overflow-x-auto max-h-[400px] scrollbar-thin scrollbar-thumb-white/10">
+            {getDynamicExample()}
+          </pre>
+        </div>
+      </div>
+
+      <div className="space-y-3">
+        <Label className="text-sm font-medium text-foreground/80">{t('pasteJson')}</Label>
+        <Textarea
+          value={jsonText}
+          onChange={(e) => setJsonText(e.target.value)}
+          className="bg-secondary/30 border-border/40 min-h-[180px] font-mono text-sm rounded-2xl focus-visible:ring-primary/50"
+          placeholder='[ { "category": "variables", ... } ]'
+        />
+      </div>
+
+      <Button 
+        onClick={handleSave} 
+        size="lg"
+        className="w-full sm:w-auto bg-primary hover:bg-primary/90 gap-2 rounded-xl px-8 shadow-lg shadow-primary/20"
+      >
+        <Save className="w-4 h-4" />
+        {t('saveJson')}
+      </Button>
+    </div>
+  );
+}

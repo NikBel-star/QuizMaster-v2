@@ -1,0 +1,100 @@
+import React, { useState, useCallback, useEffect } from 'react';
+import { useLanguage } from '@/lib/i18n.jsx';
+import { getCustomQuestions, CATEGORIES } from '@/lib/quizData';
+import ManualEditor from '@/components/editor/ManualEditor';
+import JsonEditor from '@/components/editor/JsonEditor';
+import FillBlankJsonEditor from '@/components/editor/FillBlankJsonEditor';
+import QuestionsList from '@/components/editor/QuestionsList';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { motion } from 'framer-motion';
+
+export default function Editor() {
+  const { t } = useLanguage();
+  const [customQuestions, setCustomQuestions] = useState([]);
+  const [filterCategory, setFilterCategory] = useState('all');
+
+  const refresh = useCallback(async () => {
+    const data = await getCustomQuestions();
+    setCustomQuestions(data);
+  }, []);
+
+  useEffect(() => {
+    refresh();
+  }, [refresh]);
+
+  const filtered = filterCategory === 'all'
+    ? customQuestions
+    : customQuestions.filter((q) => q.category === filterCategory);
+
+  return (
+    <div className="max-w-4xl mx-auto px-4 py-8">
+      <motion.div
+        initial={{ opacity: 0, y: 20 }}
+        animate={{ opacity: 1, y: 0 }}
+      >
+        <div className="bg-card border border-border/60 rounded-2xl p-5 md:p-8 shadow-xl mb-8">
+          <h1 className="text-2xl font-bold mb-6">{t('quizEditor')}</h1>
+
+          <Tabs defaultValue="manual" className="w-full">
+            <div className="flex items-center justify-center mb-8">
+              <TabsList className="bg-[#11111d]/50 border border-white/5 p-1 rounded-2xl h-12 w-full max-w-md">
+                <TabsTrigger 
+                  value="manual" 
+                  className="flex-1 rounded-xl data-[state=active]:bg-[#1a1a2e] data-[state=active]:text-white transition-all duration-300"
+                >
+                  {t('manual')}
+                </TabsTrigger>
+                <TabsTrigger 
+                  value="json" 
+                  className="flex-1 rounded-xl data-[state=active]:bg-[#1a1a2e] data-[state=active]:text-white transition-all duration-300"
+                >
+                  {t('json')}
+                </TabsTrigger>
+                <TabsTrigger 
+                  value="fillblank" 
+                  className="flex-1 rounded-xl text-violet-400 data-[state=active]:bg-[#1a1a2e] data-[state=active]:text-white transition-all duration-300"
+                >
+                  Fill Blanks
+                </TabsTrigger>
+              </TabsList>
+            </div>
+
+            <TabsContent value="manual">
+              <ManualEditor onSave={refresh} />
+            </TabsContent>
+
+            <TabsContent value="json">
+              <JsonEditor onSave={refresh} />
+            </TabsContent>
+
+            <TabsContent value="fillblank">
+              <FillBlankJsonEditor onSave={refresh} />
+            </TabsContent>
+          </Tabs>
+        </div>
+
+        {customQuestions.length > 0 && (
+          <div>
+            <div className="flex items-center justify-between mb-4">
+              <h2 className="text-lg font-bold">{t('customQuestions')}</h2>
+              <Select value={filterCategory} onValueChange={setFilterCategory}>
+                <SelectTrigger className="w-40 bg-secondary border-border/60">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">{t('allCategories')}</SelectItem>
+                  {CATEGORIES.map((c) => (
+                    <SelectItem key={c} value={c}>{t(c)}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+
+            <QuestionsList questions={filtered} onUpdate={refresh} />
+          </div>
+        )}
+      </motion.div>
+    </div>
+  );
+}

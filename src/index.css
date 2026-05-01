@@ -1,0 +1,104 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap');
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  /* ── LIGHT MODE ── */
+  :root {
+    --font-inter: 'Inter', sans-serif;
+    --bg-gradient-angle: 135deg;
+    --bg-gradient-from: #e8e9f0;
+    --bg-gradient-to: #d0d3e8;
+    --background: 240 3% 14%;
+    --foreground: 230 10% 91%;
+    --card: 0 6% 6%;
+    --card-foreground: 230 42% 72%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 230 25% 12%;
+    --primary: 265 70% 55%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 240 15% 92%;
+    --secondary-foreground: 230 20% 30%;
+    --muted: 240 12% 90%;
+    --muted-foreground: 230 15% 45%;
+    --accent: 200 80% 50%;
+    --accent-foreground: 0 0% 100%;
+    --destructive: 0 72% 55%;
+    --destructive-foreground: 0 0% 100%;
+    --border: 240 12% 86%;
+    --input: 240 12% 86%;
+    --ring: 265 70% 55%;
+    --chart-1: 265 70% 55%;
+    --chart-2: 160 60% 40%;
+    --chart-3: 30 80% 50%;
+    --chart-4: 200 70% 45%;
+    --chart-5: 340 75% 50%;
+    --radius: 0.75rem;
+    --success: 152 60% 38%;
+    --success-foreground: 0 0% 100%;
+    --sidebar-background: 240 18% 95%;
+    --sidebar-foreground: 230 25% 12%;
+    --sidebar-primary: 265 70% 55%;
+    --sidebar-primary-foreground: 0 0% 100%;
+    --sidebar-accent: 240 15% 88%;
+    --sidebar-accent-foreground: 230 20% 30%;
+    --sidebar-border: 240 12% 84%;
+    --sidebar-ring: 265 70% 55%;
+  }
+
+  /* ── DARK MODE ── */
+  .dark {
+    --bg-gradient-from: #131829;
+    --bg-gradient-to: #1a1f33;
+    --foreground: 220 20% 95%;
+    --card: 232 24% 14%;
+    --card-foreground: 220 20% 95%;
+    --popover: 232 24% 14%;
+    --popover-foreground: 220 20% 95%;
+    --primary: 265 70% 62%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 232 22% 20%;
+    --secondary-foreground: 220 20% 88%;
+    --muted: 232 18% 18%;
+    --muted-foreground: 220 15% 52%;
+    --accent: 200 80% 52%;
+    --accent-foreground: 0 0% 100%;
+    --destructive: 0 72% 55%;
+    --destructive-foreground: 0 0% 100%;
+    --border: 232 18% 22%;
+    --input: 232 18% 22%;
+    --ring: 265 70% 62%;
+    --chart-1: 265 70% 62%;
+    --chart-2: 160 60% 45%;
+    --chart-3: 30 80% 55%;
+    --chart-4: 200 70% 50%;
+    --chart-5: 340 75% 55%;
+    --sidebar-background: 232 28% 8%;
+    --sidebar-foreground: 220 20% 95%;
+    --sidebar-primary: 265 70% 62%;
+    --sidebar-primary-foreground: 0 0% 100%;
+    --sidebar-accent: 232 22% 16%;
+    --sidebar-accent-foreground: 220 20% 88%;
+    --sidebar-border: 232 18% 18%;
+    --sidebar-ring: 265 70% 62%;
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+
+  html, body {
+    min-height: 100vh;
+  }
+
+  body {
+    @apply text-foreground font-inter;
+    min-height: 100vh;
+    background: linear-gradient(var(--bg-gradient-angle), var(--bg-gradient-from) 0%, var(--bg-gradient-to) 100%);
+    background-attachment: fixed;
+  }
+}

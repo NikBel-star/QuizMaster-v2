@@ -1,0 +1,38 @@
+[
+  {
+    "category": "loops",
+    "difficulty": "advanced",
+    "question": {
+      "en": "Which loop is best suited for iterating over async operations sequentially using await?",
+      "ka": "რომელი loop არის საუკეთესო async ოპერაციების თანმიმდევრული შესრულებისთვის await-ით?",
+      "ru": "Какой цикл лучше всего подходит для последовательного выполнения async операций с await?"
+    },
+    "options": {
+      "en": [
+        "forEach",
+        "map",
+        "for...of",
+        "filter"
+      ],
+      "ka": [
+        "forEach",
+        "map",
+        "for...of",
+        "filter"
+      ],
+      "ru": [
+        "forEach",
+        "map",
+        "for...of",
+        "filter"
+      ]
+    },
+    "correctIndex": 2,
+    "explanation": {
+      "en": "for...of works with async/await sequentially, while forEach does not handle await properly.",
+      "ka": "for...of სწორად მუშაობს async/await-თან თანმიმდევრულად, ხოლო forEach არ ელოდება await-ს.",
+      "ru": "for...of корректно работает с async/await последовательно, в отличие от forEach."
+    },
+    "id": 1776444552310.3186
+  }
+]
