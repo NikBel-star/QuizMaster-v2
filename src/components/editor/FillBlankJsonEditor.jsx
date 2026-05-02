@@ -37,9 +37,11 @@ export default function FillBlankJsonEditor({ onSave }) {
           codeSnippet: selectedCategory === 'objects' 
             ? "const car = { brand: 'Toyota', year: 2020 };"
             : "let x = 10; x = x + 5;",
-          instruction: selectedCategory === 'objects'
-            ? "Complete the code to log the car's brand."
-            : "Fill the blank to update x.",
+          instruction: {
+            en: selectedCategory === 'objects' ? "Complete the code to log the car's brand." : "Fill the blank to update x.",
+            ka: selectedCategory === 'objects' ? "შეავსეთ კოდი მანქანის ბრენდის გამოსატანად." : "შეავსეთ ცვლადის მნიშვნელობის გასაახლებლად.",
+            ru: selectedCategory === 'objects' ? "Завершите код для вывода марки машины." : "Заполните пропуск для обновления x."
+          },
           template: selectedCategory === 'objects'
             ? "console.log( {{0}} . {{1}} );"
             : "x = {{0}} + {{1}} ;",
@@ -47,9 +49,11 @@ export default function FillBlankJsonEditor({ onSave }) {
           wordBank: selectedCategory === 'objects' 
             ? ['car', 'brand', 'year', 'Toyota', 'log', 'const', 'obj', '2020']
             : ['x', '5', '10', 'y', 'z', 'let', 'const'],
-          explanation: selectedCategory === 'objects'
-            ? "car.brand accesses the 'brand' property of the object."
-            : "Updating x by adding 5 to its current value.",
+          explanation: {
+            en: selectedCategory === 'objects' ? "car.brand accesses the 'brand' property." : "Updating x by adding 5.",
+            ka: selectedCategory === 'objects' ? "car.brand წვდება ობიექტის brand თვისებას." : "x-ის განახლება მასზე 5-ის მიმატებით.",
+            ru: selectedCategory === 'objects' ? "car.brand обращается к свойству brand." : "Обновление x путем добавления 5."
+          }
         },
       ],
       null,
@@ -71,6 +75,9 @@ export default function FillBlankJsonEditor({ onSave }) {
       const q = parsed[i];
       for (const field of required) {
         if (!q[field]) return `Question ${i + 1}: missing required field "${field}".`;
+        if (field === 'instruction' && typeof q[field] === 'object') {
+          if (!q[field].en) return `Question ${i + 1}: instruction object must have "en" key.`;
+        }
       }
       if (!Array.isArray(q.answers)) return `Question ${i + 1}: "answers" must be an array.`;
       if (!Array.isArray(q.wordBank)) return `Question ${i + 1}: "wordBank" must be an array.`;
@@ -178,7 +185,8 @@ export default function FillBlankJsonEditor({ onSave }) {
           { field: 'template', desc: 'Code with {{0}}, {{1}}', req: true },
           { field: 'answers', desc: 'Correct words (array)', req: true },
           { field: 'wordBank', desc: 'All selectable words', req: true },
-          { field: 'instruction', desc: 'Description text', req: true },
+          { field: 'instruction', desc: 'Text or {en, ka, ru}', req: true },
+          { field: 'explanation', desc: 'Text or {en, ka, ru}', req: false },
         ].map(({ field, desc, req }) => (
           <div key={field} className="flex flex-col p-2 rounded-lg bg-secondary/20 border border-border/40">
             <code className="text-[10px] font-bold text-violet-400 mb-1">{field}{req ? '*' : ''}</code>
@@ -193,7 +201,7 @@ export default function FillBlankJsonEditor({ onSave }) {
         <textarea
           value={json}
           onChange={(e) => { setJson(e.target.value); setError(''); setSuccess(''); }}
-          placeholder={`[\n  {\n    "template": "{{0}} x = {{1}};",\n    "answers": ["let", "5"],\n    "wordBank": ["let", "var", "const", "x", "5", "0"],\n    ...\n  }\n]`}
+          placeholder={`[\n  {\n    "template": "{{0}} x = {{1}};",\n    "instruction": { "en": "...", "ka": "...", "ru": "..." },\n    "answers": ["let", "5"],\n    "wordBank": ["let", "var", "const", "x", "5", "0"],\n    "explanation": { "en": "...", "ka": "...", "ru": "..." }\n  }\n]`}
           rows={8}
           className="w-full bg-secondary/30 border border-border/40 rounded-2xl px-4 py-3 font-mono text-xs text-foreground placeholder:text-muted-foreground/40 focus:outline-none focus:ring-2 focus:ring-violet-500/40 resize-y"
         />

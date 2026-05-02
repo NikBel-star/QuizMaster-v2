@@ -5,7 +5,7 @@ import { Progress } from '@/components/ui/progress';
 
 export default function QuizProgress({ current, total, timeLeft }) {
   const { t } = useLanguage();
-  const progress = ((current + 1) / total) * 100;
+  const progress = total > 0 ? ((current + 1) / total) * 100 : 0;
 
   return (
     <div className="flex items-center gap-4 mb-6">

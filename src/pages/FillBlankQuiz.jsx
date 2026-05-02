@@ -25,11 +25,11 @@ export default function FillBlankQuiz() {
 
   useEffect(() => {
     (async () => {
-      const qs = await getFillBlankQuestions(difficulty, lang, count);
+      const qs = await getFillBlankQuestions(difficulty, count);
       if (qs.length === 0) { navigate('/'); return; }
       setQuestions(qs);
     })();
-  }, [difficulty, lang, count, navigate]);
+  }, [difficulty, count, navigate]);
 
   // Timer
   useEffect(() => {
@@ -93,7 +93,22 @@ export default function FillBlankQuiz() {
     );
   }
 
-  const currentQuestion = questions[currentIndex];
+  const translateQuestion = (q) => {
+    if (!q) return null;
+    const getText = (field) => {
+      if (typeof field === 'object' && !Array.isArray(field)) {
+        return field[lang] || field.en || Object.values(field)[0] || '';
+      }
+      return field || '';
+    };
+    return {
+      ...q,
+      instruction: getText(q.instruction),
+      explanation: getText(q.explanation),
+    };
+  };
+
+  const currentQuestion = translateQuestion(questions[currentIndex]);
   // key resets FillBlankCard state on question change
   const cardKey = `${currentIndex}-${currentQuestion.id}`;
 

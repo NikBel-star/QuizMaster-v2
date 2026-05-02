@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button';
 
 // Parse "alert( {{0}} . {{1}} );" → array of {type:'text'|'blank', content?, index?}
 function parseTemplate(template) {
+  if (!template) return [];
   const parts = [];
   const regex = /\{\{(\d+)\}\}/g;
   let lastIndex = 0;
@@ -23,9 +24,9 @@ function parseTemplate(template) {
   return parts;
 }
 
-export default function FillBlankCard({ question, isAnswered, onSubmit }) {
-  const totalBlanks = question.answers.length;
-  const [filledBlanks, setFilledBlanks] = useState({});
+export default function FillBlankCard({ question, isAnswered, onSubmit, initialAnswers = {} }) {
+  const totalBlanks = question?.answers?.length || 0;
+  const [filledBlanks, setFilledBlanks] = useState(initialAnswers);
   const [selectedBlank, setSelectedBlank] = useState(null);
 
   const filledCount = Object.keys(filledBlanks).length;
@@ -72,7 +73,7 @@ export default function FillBlankCard({ question, isAnswered, onSubmit }) {
   };
 
   const isCorrect = isAnswered &&
-    question.answers.every((ans, i) => filledBlanks[i] === ans);
+    question?.answers?.every((ans, i) => filledBlanks[i] === ans);
 
   const parts = parseTemplate(question.template);
 
@@ -123,8 +124,8 @@ export default function FillBlankCard({ question, isAnswered, onSubmit }) {
               const idx = part.index;
               const filled = filledBlanks[idx];
               const isSelected = selectedBlank === idx;
-              const correct = isAnswered && filled === question.answers[idx];
-              const wrong = isAnswered && filled !== question.answers[idx];
+              const correct = isAnswered && filled === question?.answers?.[idx];
+              const wrong = isAnswered && filled !== question?.answers?.[idx];
 
               return (
                 <motion.button
@@ -172,7 +173,7 @@ export default function FillBlankCard({ question, isAnswered, onSubmit }) {
               <CheckCircle className="w-4 h-4" />
               <span className="font-bold">Correct solution:</span>
               <div className="flex flex-wrap gap-2 ml-2">
-                {question.answers.map((ans, i) => (
+                {question?.answers?.map((ans, i) => (
                   <span key={i} className="px-2 py-0.5 rounded bg-emerald-500/10 border border-emerald-500/20 text-emerald-300">
                     {ans}
                   </span>
@@ -190,7 +191,7 @@ export default function FillBlankCard({ question, isAnswered, onSubmit }) {
           <span className="text-[10px] text-muted-foreground/60 italic">Tap to fill or clear</span>
         </div>
         <div className="flex flex-wrap gap-2.5">
-          {question.wordBank.map((word, wi) => {
+          {question?.wordBank?.map((word, wi) => {
             const isUsed = Object.values(filledBlanks).includes(word);
             return (
               <motion.button

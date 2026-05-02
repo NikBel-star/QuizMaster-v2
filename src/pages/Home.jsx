@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useLanguage } from '@/lib/i18n.jsx';
-import { Crosshair, Sparkles, History, PenTool, Code2 } from 'lucide-react';
+import { Crosshair, Sparkles, History, PenTool } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Slider } from '@/components/ui/slider';
@@ -17,14 +17,7 @@ export default function Home() {
   const [timer, setTimer] = useState(30);
   const [allowExternal, setAllowExternal] = useState(false);
 
-  const handleStartFillBlank = () => {
-    const params = new URLSearchParams({
-      difficulty,
-      count: Math.min(numQuestions, 5),
-      timer: 60,
-    });
-    navigate(`/fill-blank?${params.toString()}`);
-  };
+
 
   const handleStart = () => {
     const params = new URLSearchParams({
@@ -136,23 +129,6 @@ export default function Home() {
             </Button>
           </div>
 
-          {/* Fill in the Blanks Mode */}
-          <div className="mt-6 pt-5 border-t border-border/40">
-            <p className="text-xs text-muted-foreground text-center mb-3 uppercase tracking-wider font-medium">New Mode</p>
-            <button
-              onClick={handleStartFillBlank}
-              className="w-full flex items-center gap-4 p-4 rounded-xl border-2 border-violet-500/30 bg-violet-500/5 hover:bg-violet-500/10 hover:border-violet-500/60 transition-all group"
-            >
-              <div className="w-10 h-10 rounded-xl bg-violet-500/20 flex items-center justify-center shrink-0 group-hover:bg-violet-500/30 transition-colors">
-                <Code2 className="w-5 h-5 text-violet-400" />
-              </div>
-              <div className="text-left">
-                <p className="text-sm font-semibold text-violet-300 group-hover:text-violet-200 transition-colors">Fill in the Blanks</p>
-                <p className="text-xs text-muted-foreground mt-0.5">Complete code by selecting the right words</p>
-              </div>
-              <Sparkles className="w-4 h-4 text-violet-400 ml-auto opacity-60 group-hover:opacity-100 transition-opacity" />
-            </button>
-          </div>
         </div>
       </motion.div>
     </div>

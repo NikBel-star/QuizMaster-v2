@@ -1,3 +1,5 @@
+import { getFillBlankQuestions } from './fillBlankData';
+
 const defaultQuestions = {
   beginner: [
     {
@@ -607,20 +609,18 @@ const defaultQuestions = {
   ]
 };
 
-export async function getQuestions(difficulty, lang, count) {
+export async function getQuestions(difficulty, count) {
   const customQs = await getCustomQuestions();
-  const defaultQs = defaultQuestions[difficulty] || [];
+  const fillBlankQs = await getFillBlankQuestions(difficulty, 20); // Get plenty to shuffle
   
-  const allQuestions = [...defaultQs, ...customQs.filter(q => q.difficulty === difficulty)];
+  const defaultQs = (defaultQuestions[difficulty] || []).map(q => ({ ...q, type: 'mcq' }));
+  const customMcq = customQs.filter(q => q.difficulty === difficulty).map(q => ({ ...q, type: 'mcq' }));
+  const fillBlankProcessed = fillBlankQs.map(q => ({ ...q, type: 'fill-blank' }));
+  
+  const allQuestions = [...defaultQs, ...customMcq, ...fillBlankProcessed].filter(Boolean);
   
   const shuffled = [...allQuestions].sort(() => Math.random() - 0.5);
-  return shuffled.slice(0, count).map(q => ({
-    question: typeof q.question === 'object' ? (q.question[lang] || q.question.en) : q.question,
-    options: typeof q.options === 'object' && !Array.isArray(q.options) ? (q.options[lang] || q.options.en) : q.options,
-    correctIndex: q.correctIndex,
-    explanation: typeof q.explanation === 'object' ? (q.explanation[lang] || q.explanation.en) : q.explanation,
-    category: q.category,
-  }));
+  return shuffled.slice(0, count);
 }
 
 export async function getCustomQuestions() {

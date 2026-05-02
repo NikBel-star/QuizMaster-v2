@@ -380,22 +380,12 @@ export async function deleteCustomFillBlankQuestion(id) {
   }
 }
 
-export async function getFillBlankQuestions(difficulty, lang, count) {
+export async function getFillBlankQuestions(difficulty, count) {
   const customQs = await getCustomFillBlankQuestions();
   const builtIn = fillBlankQuestions[difficulty] || [];
   const custom = customQs.filter((q) => q.difficulty === difficulty);
 
   const allQs = [...builtIn, ...custom];
   const shuffled = [...allQs].sort(() => Math.random() - 0.5);
-  return shuffled.slice(0, count).map((q) => ({
-    ...q,
-    instruction:
-      typeof q.instruction === 'object'
-        ? q.instruction[lang] || q.instruction.en
-        : q.instruction,
-    explanation:
-      typeof q.explanation === 'object'
-        ? q.explanation[lang] || q.explanation.en
-        : q.explanation,
-  }));
+  return shuffled.slice(0, count);
 }

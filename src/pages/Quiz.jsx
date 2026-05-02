@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { useLanguage } from '@/lib/i18n.jsx';
 import { getQuestions, saveQuizResult } from '@/lib/quizData';
 import QuestionCard from '@/components/quiz/QuestionCard';
+import FillBlankCard from '@/components/quiz/FillBlankCard';
 import QuizProgress from '@/components/quiz/QuizProgress';
 import { Button } from '@/components/ui/button';
 import { ArrowLeft, ArrowRight } from 'lucide-react';
@@ -23,14 +24,14 @@ export default function Quiz() {
   const [isAnswered, setIsAnswered] = useState(false);
 
   useEffect(() => {
-    getQuestions(difficulty, lang, count).then(qs => {
+    getQuestions(difficulty, count).then(qs => {
       if (qs.length === 0) {
         navigate('/');
         return;
       }
       setQuestions(qs);
     });
-  }, [difficulty, lang, count, navigate]);
+  }, [difficulty, count, navigate]);
 
   useEffect(() => {
     if (isAnswered || questions.length === 0) return;
@@ -49,6 +50,12 @@ export default function Quiz() {
     setIsAnswered(true);
     setAnswers((prev) => ({ ...prev, [currentIndex]: idx }));
   }, [isAnswered, currentIndex]);
+
+  const handleSubmitFillBlank = (filledBlanks) => {
+    if (isAnswered) return;
+    setIsAnswered(true);
+    setAnswers((prev) => ({ ...prev, [currentIndex]: filledBlanks }));
+  };
 
   const handleNext = () => {
     if (currentIndex < questions.length - 1) {
@@ -70,7 +77,13 @@ export default function Quiz() {
   const finishQuiz = () => {
     let correct = 0;
     questions.forEach((q, i) => {
-      if (answers[i] === q.correctIndex) correct++;
+      if (!q) return;
+      if (q.type === 'fill-blank') {
+        const filled = answers[i] || {};
+        if (q.answers && q.answers.every((ans, bi) => filled[bi] === ans)) correct++;
+      } else {
+        if (answers[i] === q.correctIndex) correct++;
+      }
     });
     const result = {
       difficulty,
@@ -83,15 +96,48 @@ export default function Quiz() {
     navigate(`/results?correct=${correct}&total=${questions.length}&difficulty=${difficulty}`);
   };
 
-  if (questions.length === 0) {
+  const translateQuestion = useCallback((q) => {
+    if (!q) return null;
+    try {
+      const getText = (field) => {
+        if (!field) return '';
+        if (typeof field === 'object' && !Array.isArray(field)) {
+          return field[lang] || field.en || Object.values(field)[0] || '';
+        }
+        return String(field);
+      };
+
+      if (q.type === 'fill-blank') {
+        return {
+          ...q,
+          instruction: getText(q.instruction),
+          explanation: getText(q.explanation),
+        };
+      }
+
+      return {
+        ...q,
+        question: getText(q.question),
+        options: (q.options && typeof q.options === 'object' && !Array.isArray(q.options))
+          ? (q.options[lang] || q.options.en || Object.values(q.options)[0] || []) 
+          : (Array.isArray(q.options) ? q.options : []),
+        explanation: getText(q.explanation),
+      };
+    } catch (err) {
+      console.error("Failed to translate question:", err);
+      return q;
+    }
+  }, [lang]);
+
+  const currentQuestion = translateQuestion(questions[currentIndex]);
+
+  if (questions.length === 0 || !currentQuestion) {
     return (
       <div className="flex items-center justify-center py-20">
         <div className="w-8 h-8 border-4 border-primary/30 border-t-primary rounded-full animate-spin" />
       </div>
     );
   }
-
-  const currentQuestion = questions[currentIndex];
 
   return (
     <div className="max-w-3xl mx-auto px-4 py-6 md:py-10">
@@ -105,12 +151,22 @@ export default function Quiz() {
           exit={{ opacity: 0, x: -30 }}
           transition={{ duration: 0.25 }}
         >
-          <QuestionCard
-            question={currentQuestion}
-            selectedIndex={answers[currentIndex]}
-            isAnswered={isAnswered}
-            onSelect={handleSelect}
-          />
+          {currentQuestion?.type === 'fill-blank' ? (
+            <FillBlankCard
+              key={`fb-${currentIndex}`}
+              question={currentQuestion}
+              isAnswered={isAnswered}
+              onSubmit={handleSubmitFillBlank}
+              initialAnswers={answers[currentIndex]}
+            />
+          ) : currentQuestion ? (
+            <QuestionCard
+              question={currentQuestion}
+              selectedIndex={answers[currentIndex]}
+              isAnswered={isAnswered}
+              onSelect={handleSelect}
+            />
+          ) : null}
         </motion.div>
       </AnimatePresence>
 

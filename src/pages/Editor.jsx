@@ -1,6 +1,7 @@
 import React, { useState, useCallback, useEffect } from 'react';
 import { useLanguage } from '@/lib/i18n.jsx';
 import { getCustomQuestions, CATEGORIES } from '@/lib/quizData';
+import { getCustomFillBlankQuestions } from '@/lib/fillBlankData';
 import ManualEditor from '@/components/editor/ManualEditor';
 import JsonEditor from '@/components/editor/JsonEditor';
 import FillBlankJsonEditor from '@/components/editor/FillBlankJsonEditor';
@@ -15,8 +16,12 @@ export default function Editor() {
   const [filterCategory, setFilterCategory] = useState('all');
 
   const refresh = useCallback(async () => {
-    const data = await getCustomQuestions();
-    setCustomQuestions(data);
+    const mcq = await getCustomQuestions();
+    const fb = await getCustomFillBlankQuestions();
+    setCustomQuestions([
+      ...mcq.map(q => ({ ...q, type: 'mcq' })),
+      ...fb.map(q => ({ ...q, type: 'fill-blank' }))
+    ]);
   }, []);
 
   useEffect(() => {

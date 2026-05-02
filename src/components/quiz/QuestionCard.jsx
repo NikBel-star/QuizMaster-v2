@@ -27,7 +27,7 @@ export default function QuestionCard({ question, selectedIndex, isAnswered, onSe
       </div>
 
       <div className="space-y-3">
-        {question.options.map((option, idx) => (
+        {question?.options?.map((option, idx) => (
           <motion.button
             key={idx}
             whileHover={!isAnswered ? { scale: 1.01 } : {}}

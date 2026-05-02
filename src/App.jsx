@@ -12,7 +12,7 @@ import Results from '@/pages/Results';
 import History from '@/pages/History';
 import Editor from '@/pages/Editor';
 import SettingsPage from '@/pages/SettingsPage';
-import FillBlankQuiz from '@/pages/FillBlankQuiz';
+
 const MainApp = () => {
   return (
     <Routes>
@@ -23,7 +23,7 @@ const MainApp = () => {
         <Route path="/history" element={<History />} />
         <Route path="/editor" element={<Editor />} />
         <Route path="/settings" element={<SettingsPage />} />
-        <Route path="/fill-blank" element={<FillBlankQuiz />} />
+
       </Route>
       <Route path="*" element={<PageNotFound />} />
     </Routes>
