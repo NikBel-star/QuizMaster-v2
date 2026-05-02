@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useLanguage } from '@/lib/i18n.jsx';
 import { Crosshair, Sparkles, History, PenTool } from 'lucide-react';
-import { CATEGORIES, getQuestionPoolCount } from '@/lib/quizData';
+import { CATEGORIES, getCategoryQuestionCounts, getQuestionPoolCount } from '@/lib/quizData';
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Slider } from '@/components/ui/slider';
@@ -19,6 +19,30 @@ export default function Home() {
   const [timer, setTimer] = useState(30);
   const [allowExternal, setAllowExternal] = useState(false);
   const [totalQuestions, setTotalQuestions] = useState(0);
+  const [categoryCounts, setCategoryCounts] = useState(() =>
+    Object.fromEntries(CATEGORIES.map((c) => [c, 0]))
+  );
+
+  const totalByDifficulty = useMemo(
+    () => Object.values(categoryCounts).reduce((sum, n) => sum + n, 0),
+    [categoryCounts]
+  );
+
+  useEffect(() => {
+    let cancelled = false;
+
+    const loadCounts = async () => {
+      const counts = await getCategoryQuestionCounts(difficulty);
+      if (!cancelled) {
+        setCategoryCounts(counts);
+      }
+    };
+
+    loadCounts();
+    return () => {
+      cancelled = true;
+    };
+  }, [difficulty]);
 
   useEffect(() => {
     let cancelled = false;
@@ -109,9 +133,11 @@ export default function Home() {
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="all">{t('allCategories')}</SelectItem>
+                  <SelectItem value="all" rightSlot={totalByDifficulty}>
+                    {t('allCategories')}
+                  </SelectItem>
                   {CATEGORIES.map((cat) => (
-                    <SelectItem key={cat} value={cat}>
+                    <SelectItem key={cat} value={cat} rightSlot={categoryCounts[cat] ?? 0}>
                       {t(cat)}
                     </SelectItem>
                   ))}
