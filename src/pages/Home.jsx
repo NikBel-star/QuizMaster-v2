@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useLanguage } from '@/lib/i18n.jsx';
-import { Crosshair, Sparkles, History, PenTool } from 'lucide-react';
+import { Crosshair, Sparkles, History, PenTool, Layers } from 'lucide-react';
+import { getQuestions, CATEGORIES } from '@/lib/quizData';
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Slider } from '@/components/ui/slider';
@@ -13,6 +14,7 @@ export default function Home() {
   const { t } = useLanguage();
   const navigate = useNavigate();
   const [difficulty, setDifficulty] = useState('beginner');
+  const [category, setCategory] = useState('all');
   const [numQuestions, setNumQuestions] = useState(10);
   const [timer, setTimer] = useState(30);
   const [allowExternal, setAllowExternal] = useState(false);
@@ -22,6 +24,7 @@ export default function Home() {
   const handleStart = () => {
     const params = new URLSearchParams({
       difficulty,
+      category,
       count: numQuestions,
       timer,
       external: allowExternal,
@@ -61,6 +64,23 @@ export default function Home() {
                   <SelectItem value="beginner">{t('beginner')}</SelectItem>
                   <SelectItem value="intermediate">{t('intermediate')}</SelectItem>
                   <SelectItem value="advanced">{t('advanced')}</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+
+            <div className="space-y-2">
+              <Label className="text-sm font-medium">{t('category')}</Label>
+              <Select value={category} onValueChange={setCategory}>
+                <SelectTrigger className="bg-secondary border-border/60 h-11">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">{t('allCategories')}</SelectItem>
+                  {CATEGORIES.map((cat) => (
+                    <SelectItem key={cat} value={cat}>
+                      {t(cat)}
+                    </SelectItem>
+                  ))}
                 </SelectContent>
               </Select>
             </div>

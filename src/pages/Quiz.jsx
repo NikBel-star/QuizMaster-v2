@@ -15,6 +15,7 @@ export default function Quiz() {
   const navigate = useNavigate();
   const urlParams = new URLSearchParams(window.location.search);
   const difficulty = urlParams.get('difficulty') || 'beginner';
+  const category = urlParams.get('category') || 'all';
   const count = parseInt(urlParams.get('count')) || 10;
   const timerDuration = parseInt(urlParams.get('timer')) || 30;
 
@@ -25,14 +26,14 @@ export default function Quiz() {
   const [isAnswered, setIsAnswered] = useState(false);
 
   useEffect(() => {
-    getQuestions(difficulty, count).then(qs => {
+    getQuestions(difficulty, count, category).then(qs => {
       if (qs.length === 0) {
         navigate('/');
         return;
       }
       setQuestions(qs);
     });
-  }, [difficulty, count, navigate]);
+  }, [difficulty, count, category, navigate]);
 
   useEffect(() => {
     if (isAnswered || questions.length === 0) return;

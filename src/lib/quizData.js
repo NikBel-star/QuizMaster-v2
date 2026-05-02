@@ -609,13 +609,19 @@ const defaultQuestions = {
   ]
 };
 
-export async function getQuestions(difficulty, count) {
+export async function getQuestions(difficulty, count, category = 'all') {
   const customQs = await getCustomQuestions();
   const fillBlankQs = await getFillBlankQuestions(difficulty, 20); // Get plenty to shuffle
   
-  const defaultQs = (defaultQuestions[difficulty] || []).map(q => ({ ...q, type: 'mcq' }));
-  const customMcq = customQs.filter(q => q.difficulty === difficulty).map(q => ({ ...q, type: 'mcq' }));
-  const fillBlankProcessed = fillBlankQs.map(q => ({ ...q, type: 'fill-blank' }));
+  let defaultQs = (defaultQuestions[difficulty] || []).map(q => ({ ...q, type: 'mcq' }));
+  let customMcq = customQs.filter(q => q.difficulty === difficulty).map(q => ({ ...q, type: 'mcq' }));
+  let fillBlankProcessed = fillBlankQs.map(q => ({ ...q, type: 'fill-blank' }));
+
+  if (category !== 'all') {
+    defaultQs = defaultQs.filter(q => q.category === category);
+    customMcq = customMcq.filter(q => q.category === category);
+    fillBlankProcessed = fillBlankProcessed.filter(q => q.category === category);
+  }
   
   const allQuestions = [...defaultQs, ...customMcq, ...fillBlankProcessed].filter(Boolean);
   
