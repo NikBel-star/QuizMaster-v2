@@ -343,754 +343,751 @@ const defaultQuestions = {
         ka: "JavaScript რეგისტრზე მგრძნობიარეა (მაგ: 'A' და 'a' სხვადასხვაა).",
         ru: "JavaScript чувствителен к регистру (например, 'myVar' и 'myvar' — это разные вещи)."
       }
-    },
-  ],
+    }
   ],
   intermediate: [
-    {
-      category: "closures",
-      question: {
-        en: "What is a closure in JavaScript?",
-        ka: "რა არის ჩახურვა (closure) JavaScript-ში?",
-        ru: "Что такое замыкание (closure) в JavaScript?"
-      },
-      options: {
-        en: [
-          "A function that has access to its outer scope variables",
-          "A way to close the browser window",
-          "A method to end a loop",
-          "A type of error handling"
-        ],
-        ka: [
-          "ფუნქცია, რომელიც წვდება გარე სკოუპის ცვლადებს",
-          "ბრაუზერის ფანჯრის დახურვის გზა",
-          "ციკლის დასრულების მეთოდი",
-          "შეცდომების დამუშავების ტიპი"
-        ],
-        ru: [
-          "Функция с доступом к переменным внешней области видимости",
-          "Способ закрыть окно браузера",
-          "Метод завершения цикла",
-          "Тип обработки ошибок"
-        ]
-      },
-      correctIndex: 0,
-      explanation: {
-        en: "A closure is a function that remembers variables from its outer scope even after the outer function has returned.",
-        ka: "ჩახურვა არის ფუნქცია, რომელიც ახსოვს ცვლადები გარე სკოუპიდან, მაშინაც კი, როცა გარე ფუნქცია დაბრუნებულია.",
-        ru: "Замыкание — это функция, которая помнит переменные из внешней области видимости."
-      }
+  {
+    category: "closures",
+    question: {
+      en: "What is a closure in JavaScript?",
+      ka: "რა არის ჩახურვა (closure) JavaScript-ში?",
+      ru: "Что такое замыкание (closure) в JavaScript?"
     },
-    {
-      category: "promises",
-      question: {
-        en: "What is a Promise in JavaScript?",
-        ka: "რა არის Promise JavaScript-ში?",
-        ru: "Что такое Promise в JavaScript?"
-      },
-      options: {
-        en: [
-          "An object representing an asynchronous operation",
-          "A guaranteed return value",
-          "A type of loop",
-          "A synchronous function"
-        ],
-        ka: [
-          "ობიექტი, რომელიც წარმოადგენს ასინქრონულ ოპერაციას",
-          "გარანტირებული დაბრუნებული მნიშვნელობა",
-          "ციკლის ტიპი",
-          "სინქრონული ფუნქცია"
-        ],
-        ru: [
-          "Объект, представляющий асинхронную операцию",
-          "Гарантированное возвращаемое значение",
-          "Тип цикла",
-          "Синхронная функция"
-        ]
-      },
-      correctIndex: 0,
-      explanation: {
-        en: "A Promise represents an asynchronous operation that may complete in the future and return a value.",
-        ka: "Promise არის ობიექტი, რომელიც წარმოადგენს ასინქრონულ ოპერაციას, რომელიც მომავალში დასრულდება.",
-        ru: "Promise представляет асинхронную операцию, которая может завершиться в будущем."
-      }
+    options: {
+      en: [
+        "A function that has access to its outer scope variables",
+        "A way to close the browser window",
+        "A method to end a loop",
+        "A type of error handling"
+      ],
+      ka: [
+        "ფუნქცია, რომელიც წვდება გარე სკოუპის ცვლადებს",
+        "ბრაუზერის ფანჯრის დახურვის გზა",
+        "ციკლის დასრულების მეთოდი",
+        "შეცდომების დამუშავების ტიპი"
+      ],
+      ru: [
+        "Функция с доступом к переменным внешней области видимости",
+        "Способ закрыть окно браузера",
+        "Метод завершения цикла",
+        "Тип обработки ошибок"
+      ]
     },
-    {
-      category: "arrays",
-      question: {
-        en: "What does Array.map() return?",
-        ka: "რას აბრუნებს Array.map()?",
-        ru: "Что возвращает Array.map()?"
-      },
-      options: {
-        en: ["A new array", "The same array", "A boolean", "undefined"],
-        ka: ["ახალ მასივს", "იგივე მასივს", "ბულეანს", "undefined"],
-        ru: ["Новый массив", "Тот же массив", "Булево значение", "undefined"]
-      },
-      correctIndex: 0,
-      explanation: {
-        en: "map() creates a new array with results of calling a function for every element.",
-        ka: "map() ქმნის ახალ მასივს თითოეულ ელემენტზე ფუნქციის გამოძახების შედეგებით.",
-        ru: "map() создает новый массив с результатами вызова функции для каждого элемента."
-      }
+    correctIndex: 0,
+    explanation: {
+      en: "A closure is a function that remembers variables from its outer scope even after the outer function has returned.",
+      ka: "ჩახურვა არის ფუნქცია, რომელიც ახსოვს ცვლადები გარე სკოუპიდან, მაშინაც კი, როცა გარე ფუნქცია დაბრუნებულია.",
+      ru: "Замыкание — это функция, которая помнит переменные из внешней области видимости."
+    }
+  },
+  {
+    category: "promises",
+    question: {
+      en: "What is a Promise in JavaScript?",
+      ka: "რა არის Promise JavaScript-ში?",
+      ru: "Что такое Promise в JavaScript?"
     },
-    {
-      category: "functions",
-      question: {
-        en: "What is an arrow function?",
-        ka: "რა არის arrow ფუნქცია?",
-        ru: "Что такое стрелочная функция?"
-      },
-      options: {
-        en: ["A shorter syntax for writing functions", "A function that points to another function", "A deprecated feature", "A type of loop"],
-        ka: ["ფუნქციების ჩაწერის მოკლე სინტაქსი", "ფუნქცია, რომელიც სხვა ფუნქციაზე მიუთითებს", "მოძველებული ფუნქცია", "ციკლის ტიპი"],
-        ru: ["Краткий синтаксис для написания функций", "Функция, указывающая на другую", "Устаревшая возможность", "Тип цикла"]
-      },
-      correctIndex: 0,
-      explanation: {
-        en: "Arrow functions (=>) provide a concise syntax and don't have their own 'this'.",
-        ka: "Arrow ფუნქციები (=>) უზრუნველყოფენ მოკლე სინტაქსს და არ აქვთ საკუთარი 'this'.",
-        ru: "Стрелочные функции (=>) предоставляют краткий синтаксис и не имеют собственного 'this'."
-      }
+    options: {
+      en: [
+        "An object representing an asynchronous operation",
+        "A guaranteed return value",
+        "A type of loop",
+        "A synchronous function"
+      ],
+      ka: [
+        "ობიექტი, რომელიც წარმოადგენს ასინქრონულ ოპერაციას",
+        "გარანტირებული დაბრუნებული მნიშვნელობა",
+        "ციკლის ტიპი",
+        "სინქრონული ფუნქცია"
+      ],
+      ru: [
+        "Объект, представляющий асинхронную операцию",
+        "Гарантированное возвращаемое значение",
+        "Тип цикла",
+        "Синхронная функция"
+      ]
     },
-    {
-      category: "dom",
-      question: {
-        en: "What does document.querySelector() do?",
-        ka: "რას აკეთებს document.querySelector()?",
-        ru: "Что делает document.querySelector()?"
-      },
-      options: {
-        en: ["Returns the first matching element", "Returns all matching elements", "Creates a new element", "Deletes an element"],
-        ka: ["აბრუნებს პირველ შესაბამის ელემენტს", "აბრუნებს ყველა შესაბამის ელემენტს", "ქმნის ახალ ელემენტს", "შლის ელემენტს"],
-        ru: ["Возвращает первый подходящий элемент", "Возвращает все подходящие элементы", "Создает новый элемент", "Удаляет элемент"]
-      },
-      correctIndex: 0,
-      explanation: {
-        en: "querySelector() returns the first element matching the CSS selector.",
-        ka: "querySelector() აბრუნებს პირველ ელემენტს, რომელიც ემთხვევა CSS სელექტორს.",
-        ru: "querySelector() возвращает первый элемент, соответствующий CSS-селектору."
-      }
+    correctIndex: 0,
+    explanation: {
+      en: "A Promise represents an asynchronous operation that may complete in the future and return a value.",
+      ka: "Promise არის ობიექტი, რომელიც წარმოადგენს ასინქრონულ ოპერაციას, რომელიც მომავალში დასრულდება.",
+      ru: "Promise представляет асинхронную операцию, которая может завершиться в будущем."
+    }
+  },
+  {
+    category: "arrays",
+    question: {
+      en: "What does Array.map() return?",
+      ka: "რას აბრუნებს Array.map()?",
+      ru: "Что возвращает Array.map()?"
     },
-    {
-      category: "general",
-      question: {
-        en: "What is the difference between == and ===?",
-        ka: "რა განსხვავებაა == და === შორის?",
-        ru: "В чем разница между == и ===?"
-      },
-      options: {
-        en: ["=== checks type and value, == only value", "No difference", "== is faster", "=== is deprecated"],
-        ka: ["=== ამოწმებს ტიპსაც და მნიშვნელობასაც, == მხოლოდ მნიშვნელობას", "განსხვავება არ არის", "== უფრო სწრაფია", "=== მოძველებულია"],
-        ru: ["=== проверяет тип и значение, == только значение", "Нет разницы", "== быстрее", "=== устарел"]
-      },
-      correctIndex: 0,
-      explanation: {
-        en: "=== (strict equality) checks both type and value, while == performs type coercion.",
-        ka: "=== (მკაცრი შედარება) ამოწმებს ტიპსაც და მნიშვნელობასაც, == კი ასრულებს ტიპის კონვერსიას.",
-        ru: "=== (строгое равенство) проверяет тип и значение, а == выполняет приведение типов."
-      }
+    options: {
+      en: ["A new array", "The same array", "A boolean", "undefined"],
+      ka: ["ახალ მასივს", "იგივე მასივს", "ბულეანს", "undefined"],
+      ru: ["Новый массив", "Тот же массив", "Булево значение", "undefined"]
     },
-    {
-      category: "events",
-      question: {
-        en: "What is event bubbling?",
-        ka: "რა არის event bubbling?",
-        ru: "Что такое всплытие событий (event bubbling)?"
-      },
-      options: {
-        en: ["Events propagate from child to parent elements", "Events only fire on the target", "Events propagate from parent to child", "Events are cancelled"],
-        ka: ["მოვლენები შვილიდან მშობელ ელემენტებზე ვრცელდება", "მოვლენები მხოლოდ სამიზნეზე მუშაობს", "მოვლენები მშობლიდან შვილზე ვრცელდება", "მოვლენები უქმდება"],
-        ru: ["События распространяются от дочернего к родительскому", "События срабатывают только на целевом элементе", "События от родителя к дочернему", "События отменяются"]
-      },
-      correctIndex: 0,
-      explanation: {
-        en: "In event bubbling, an event fires on the target element first and then propagates up to parent elements.",
-        ka: "Event bubbling-ის დროს მოვლენა ჯერ სამიზნე ელემენტზე ეშვება, შემდეგ მშობელ ელემენტებზე.",
-        ru: "При всплытии событие сначала срабатывает на целевом элементе, затем поднимается к родительским."
-      }
+    correctIndex: 0,
+    explanation: {
+      en: "map() creates a new array with results of calling a function for every element.",
+      ka: "map() ქმნის ახალ მასივს თითოეულ ელემენტზე ფუნქციის გამოძახების შედეგებით.",
+      ru: "map() создает новый массив с результатами вызова функции для каждого элемента."
+    }
+  },
+  {
+    category: "functions",
+    question: {
+      en: "What is an arrow function?",
+      ka: "რა არის arrow ფუნქცია?",
+      ru: "Что такое стрелочная функция?"
     },
-    {
-      category: "objects",
-      question: {
-        en: "What does Object.keys() return?",
-        ka: "რას აბრუნებს Object.keys()?",
-        ru: "Что возвращает Object.keys()?"
-      },
-      options: {
-        en: ["An array of property names", "An array of property values", "The number of properties", "A new object"],
-        ka: ["თვისებების სახელების მასივს", "თვისებების მნიშვნელობების მასივს", "თვისებების რაოდენობას", "ახალ ობიექტს"],
-        ru: ["Массив имен свойств", "Массив значений свойств", "Количество свойств", "Новый объект"]
-      },
-      correctIndex: 0,
-      explanation: {
-        en: "Object.keys() returns an array of a given object's own property names.",
-        ka: "Object.keys() აბრუნებს მოცემული ობიექტის საკუთარი თვისებების სახელების მასივს.",
-        ru: "Object.keys() возвращает массив собственных имен свойств объекта."
-      }
+    options: {
+      en: ["A shorter syntax for writing functions", "A function that points to another function", "A deprecated feature", "A type of loop"],
+      ka: ["ფუნქციების ჩაწერის მოკლე სინტაქსი", "ფუნქცია, რომელიც სხვა ფუნქციაზე მიუთითებს", "მოძველებული ფუნქცია", "ციკლის ტიპი"],
+      ru: ["Краткий синтаксис для написания функций", "Функция, указывающая на другую", "Устаревшая возможность", "Тип цикла"]
     },
-    {
-      category: "functions",
-      question: {
-        en: "What is a callback function?",
-        ka: "რა არის callback ფუნქცია?",
-        ru: "Что такое callback функция?"
-      },
-      options: {
-        en: ["A function passed as argument to another function", "A function that calls itself", "A built-in function", "An error handler"],
-        ka: ["ფუნქცია, გადაცემული არგუმენტად სხვა ფუნქციაში", "ფუნქცია, რომელიც თავის თავს იძახებს", "ჩაშენებული ფუნქცია", "შეცდომის დამმუშავებელი"],
-        ru: ["Функция, переданная как аргумент другой функции", "Функция, вызывающая саму себя", "Встроенная функция", "Обработчик ошибок"]
-      },
-      correctIndex: 0,
-      explanation: {
-        en: "A callback is a function passed into another function as an argument to be executed later.",
-        ka: "Callback არის ფუნქცია, რომელიც სხვა ფუნქციაში არგუმენტად გადაეცემა შემდეგ შესასრულებლად.",
-        ru: "Callback — это функция, переданная в другую функцию в качестве аргумента."
-      }
+    correctIndex: 0,
+    explanation: {
+      en: "Arrow functions (=>) provide a concise syntax and don't have their own 'this'.",
+      ka: "Arrow ფუნქციები (=>) უზრუნველყოფენ მოკლე სინტაქსს და არ აქვთ საკუთარი 'this'.",
+      ru: "Стрелочные функции (=>) предоставляют краткий синтаксис и не имеют собственного 'this'."
+    }
+  },
+  {
+    category: "dom",
+    question: {
+      en: "What does document.querySelector() do?",
+      ka: "რას აკეთებს document.querySelector()?",
+      ru: "Что делает document.querySelector()?"
     },
-    {
-      category: "variables",
-      question: {
-        en: "Which of these is NOT a primitive data type in JavaScript?",
-        ka: "ჩამოთვლილთაგან რომელი არ არის პრიმიტიული მონაცემთა ტიპი JavaScript-ში?",
-        ru: "Что из этого НЕ является примитивным типом данных в JavaScript?"
-      },
-      options: {
-        en: ["String", "Boolean", "Object", "Symbol"],
-        ka: ["String", "Boolean", "Object", "Symbol"],
-        ru: ["String", "Boolean", "Object", "Symbol"]
-      },
-      correctIndex: 2,
-      explanation: {
-        en: "Objects are reference types, not primitive types.",
-        ka: "ობიექტები რეფერენს ტიპებია და არ მიეკუთვნება პრიმიტიულ ტიპებს.",
-        ru: "Объекты являются ссылочными типами, а не примитивными."
-      }
+    options: {
+      en: ["Returns the first matching element", "Returns all matching elements", "Creates a new element", "Deletes an element"],
+      ka: ["აბრუნებს პირველ შესაბამის ელემენტს", "აბრუნებს ყველა შესაბამის ელემენტს", "ქმნის ახალ ელემენტს", "შლის ელემენტს"],
+      ru: ["Возвращает первый подходящий элемент", "Возвращает все подходящие элементы", "Создает новый элемент", "Удаляет элемент"]
     },
-    {
-      category: "functions",
-      question: {
-        en: "What is the correct syntax for an Arrow Function?",
-        ka: "როგორია 'Arrow Function'-ის სწორი სინტაქსი?",
-        ru: "Каков правильный синтаксис стрелочной функции?"
-      },
-      options: {
-        en: ["function => {}", "() => {}", "=> function()", "func => {}"],
-        ka: ["function => {}", "() => {}", "=> function()", "func => {}"],
-        ru: ["function => {}", "() => {}", "=> function()", "func => {}"]
-      },
-      correctIndex: 1,
-      explanation: {
-        en: "Arrow functions provide a shorter syntax for writing functions.",
-        ka: "Arrow ფუნქციები გვთავაზობს ფუნქციის წერის უფრო მოკლე სინტაქსს.",
-        ru: "Стрелочные функции обеспечивают более краткий синтаксис для написания функций."
-      }
+    correctIndex: 0,
+    explanation: {
+      en: "querySelector() returns the first element matching the CSS selector.",
+      ka: "querySelector() აბრუნებს პირველ ელემენტს, რომელიც ემთხვევა CSS სელექტორს.",
+      ru: "querySelector() возвращает первый элемент, соответствующий CSS-селектору."
+    }
+  },
+  {
+    category: "general",
+    question: {
+      en: "What is the difference between == and ===?",
+      ka: "რა განსხვავებაა == და === შორის?",
+      ru: "В чем разница между == и ===?"
     },
-    {
-      category: "loops",
-      question: {
-        en: "How do you break out of a loop in JavaScript?",
-        ka: "როგორ გამოვიდეთ ციკლიდან JavaScript-ში?",
-        ru: "Как прервать выполнение цикла в JavaScript?"
-      },
-      options: {
-        en: ["stop", "exit", "break", "return"],
-        ka: ["stop", "exit", "break", "return"],
-        ru: ["stop", "exit", "break", "return"]
-      },
-      correctIndex: 2,
-      explanation: {
-        en: "The 'break' keyword is used to terminate a loop immediately.",
-        ka: "'break' საკვანძო სიტყვა გამოიყენება ციკლის დაუყოვნებლივ შესაწყვეტად.",
-        ru: "Ключевое слово 'break' используется для немедленного прекращения цикла."
-      }
+    options: {
+      en: ["=== checks type and value, == only value", "No difference", "== is faster", "=== is deprecated"],
+      ka: ["=== ამოწმებს ტიპსაც და მნიშვნელობასაც, == მხოლოდ მნიშვნელობას", "განსხვავება არ არის", "== უფრო სწრაფია", "=== მოძველებულია"],
+      ru: ["=== проверяет тип и значение, == только значение", "Нет разницы", "== быстрее", "=== устарел"]
     },
-    {
-      category: "loops",
-      question: {
-        en: "Which keyword skips the current iteration of a loop?",
-        ka: "რომელი საკვანძო სიტყვა გამოტოვებს ციკლის მიმდინარე იტერაციას?",
-        ru: "Какое ключевое слово пропускает текущую итерацию цикла?"
-      },
-      options: {
-        en: ["skip", "pass", "continue", "next"],
-        ka: ["skip", "pass", "continue", "next"],
-        ru: ["skip", "pass", "continue", "next"]
-      },
-      correctIndex: 2,
-      explanation: {
-        en: "The 'continue' statement breaks one iteration and continues with the next.",
-        ka: "'continue' ოპერატორი წყვეტს ერთ იტერაციას და აგრძელებს შემდეგით.",
-        ru: "Оператор 'continue' прерывает одну итерацию и переходит к следующей."
-      }
+    correctIndex: 0,
+    explanation: {
+      en: "=== (strict equality) checks both type and value, while == performs type coercion.",
+      ka: "=== (მკაცრი შედარება) ამოწმებს ტიპსაც და მნიშვნელობასაც, == კი ასრულებს ტიპის კონვერსიას.",
+      ru: "=== (строгое равенство) проверяет тип и значение, а == выполняет приведение типов."
+    }
+  },
+  {
+    category: "events",
+    question: {
+      en: "What is event bubbling?",
+      ka: "რა არის event bubbling?",
+      ru: "Что такое всплытие событий (event bubbling)?"
     },
-    {
-      category: "arrays",
-      question: {
-        en: "What is the first index position in a JavaScript array?",
-        ka: "რა არის პირველი ინდექსის პოზიცია JavaScript მასივში?",
-        ru: "Какова позиция первого индекса в массиве JavaScript?"
-      },
-      options: {
-        en: ["1", "0", "-1", "any"],
-        ka: ["1", "0", "-1", "any"],
-        ru: ["1", "0", "-1", "any"]
-      },
-      correctIndex: 1,
-      explanation: {
-        en: "JavaScript arrays are zero-indexed, meaning the first element is at index 0.",
-        ka: "JavaScript მასივების ინდექსაცია იწყება ნულიდან.",
-        ru: "Индексация массивов в JavaScript начинается с нуля."
-      }
+    options: {
+      en: ["Events propagate from child to parent elements", "Events only fire on the target", "Events propagate from parent to child", "Events are cancelled"],
+      ka: ["მოვლენები შვილიდან მშობელ ელემენტებზე ვრცელდება", "მოვლენები მხოლოდ სამიზნეზე მუშაობს", "მოვლენები მშობლიდან შვილზე ვრცელდება", "მოვლენები უქმდება"],
+      ru: ["События распространяются от дочернего к родительскому", "События срабатывают только на целевом элементе", "События от родителя к дочернему", "События отменяются"]
     },
-    {
-      category: "objects",
-      question: {
-        en: "Which keyword refers to the object it belongs to in a method?",
-        ka: "რომელი საკვანძო სიტყვა მიუთითებს ობიექტზე, რომელსაც ის ეკუთვნის მეთოდის შიგნით?",
-        ru: "Какое ключевое слово ссылается на объект, которому оно принадлежит в методе?"
-      },
-      options: {
-        en: ["this", "self", "object", "parent"],
-        ka: ["this", "self", "object", "parent"],
-        ru: ["this", "self", "object", "parent"]
-      },
-      correctIndex: 0,
-      explanation: {
-        en: "The 'this' keyword refers to the current object context.",
-        ka: "'this' საკვანძო სიტყვა მიუთითებს მიმდინარე ობიექტის კონტექსტზე.",
-        ru: "Ключевое слово 'this' ссылается на контекст текущего объекта."
-      }
+    correctIndex: 0,
+    explanation: {
+      en: "In event bubbling, an event fires on the target element first and then propagates up to parent elements.",
+      ka: "Event bubbling-ის დროს მოვლენა ჯერ სამიზნე ელემენტზე ეშვება, შემდეგ მშობელ ელემენტებზე.",
+      ru: "При всплытии событие сначала срабатывает на целевом элементе, затем поднимается к родительским."
+    }
+  },
+  {
+    category: "objects",
+    question: {
+      en: "What does Object.keys() return?",
+      ka: "რას აბრუნებს Object.keys()?",
+      ru: "Что возвращает Object.keys()?"
     },
-    {
-      category: "promises",
-      question: {
-        en: "What are the three states of a JavaScript Promise?",
-        ka: "რა არის JavaScript Promise-ის სამი მდგომარეობა?",
-        ru: "Каковы три состояния JavaScript Promise?"
-      },
-      options: {
-        en: ["Pending, Fulfilled, Rejected", "Start, Process, End", "Wait, Success, Error", "Open, Close, Pending"],
-        ka: ["Pending, Fulfilled, Rejected", "Start, Process, End", "Wait, Success, Error", "Open, Close, Pending"],
-        ru: ["Pending, Fulfilled, Rejected", "Start, Process, End", "Wait, Success, Error", "Open, Close, Pending"]
-      },
-      correctIndex: 0,
-      explanation: {
-        en: "A Promise is always in one of these three states.",
-        ka: "პრომისი ყოველთვის არის სამიდან ერთ-ერთ მდგომარეობაში.",
-        ru: "Promise всегда находится в одном из этих трех состояний."
-      }
+    options: {
+      en: ["An array of property names", "An array of property values", "The number of properties", "A new object"],
+      ka: ["თვისებების სახელების მასივს", "თვისებების მნიშვნელობების მასივს", "თვისებების რაოდენობას", "ახალ ობიექტს"],
+      ru: ["Массив имен свойств", "Массив значений свойств", "Количество свойств", "Новый объект"]
     },
-    {
-      category: "promises",
-      question: {
-        en: "Which keyword waits for a Promise inside an async function?",
-        ka: "რომელი საკვანძო სიტყვა ელოდება პრომისის შესრულებას async ფუნქციის შიგნით?",
-        ru: "Какое ключевое слово ожидает выполнения Promise внутри async функции?"
-      },
-      options: {
-        en: ["wait", "yield", "await", "pause"],
-        ka: ["wait", "yield", "await", "pause"],
-        ru: ["wait", "yield", "await", "pause"]
-      },
-      correctIndex: 2,
-      explanation: {
-        en: "The 'await' keyword pauses the execution of an async function until the Promise is resolved.",
-        ka: "'await' აჩერებს async ფუნქციის შესრულებას პრომისის დასრულებამდე.",
-        ru: "Ключевое слово 'await' приостанавливает выполнение async функции до завершения Promise."
-      }
+    correctIndex: 0,
+    explanation: {
+      en: "Object.keys() returns an array of a given object's own property names.",
+      ka: "Object.keys() აბრუნებს მოცემული ობიექტის საკუთარი თვისებების სახელების მასივს.",
+      ru: "Object.keys() возвращает массив собственных имен свойств объекта."
+    }
+  },
+  {
+    category: "functions",
+    question: {
+      en: "What is a callback function?",
+      ka: "რა არის callback ფუნქცია?",
+      ru: "Что такое callback функция?"
     },
-    {
-      category: "events",
-      question: {
-        en: "How do you stop the default action of an event?",
-        ka: "როგორ ვაჩერებთ ივენთის სტანდარტულ ქმედებას?",
-        ru: "Как остановить стандартное действие события?"
-      },
-      options: {
-        en: ["event.stop()", "event.preventDefault()", "event.halt()", "event.block()"],
-        ka: ["event.stop()", "event.preventDefault()", "event.halt()", "event.block()"],
-        ru: ["event.stop()", "event.preventDefault()", "event.halt()", "event.block()"]
-      },
-      correctIndex: 1,
-      explanation: {
-        en: "preventDefault() cancels the event if it is cancelable.",
-        ka: "preventDefault() აჩერებს ივენთის დეფოლტ ქმედებას (მაგალითად ლინკზე გადასვლას).",
-        ru: "preventDefault() отменяет событие, если оно отменяемое."
-      }
+    options: {
+      en: ["A function passed as argument to another function", "A function that calls itself", "A built-in function", "An error handler"],
+      ka: ["ფუნქცია, გადაცემული არგუმენტად სხვა ფუნქციაში", "ფუნქცია, რომელიც თავის თავს იძახებს", "ჩაშენებული ფუნქცია", "შეცდომის დამმუშავებელი"],
+      ru: ["Функция, переданная как аргумент другой функции", "Функция, вызывающая саму себя", "Встроенная функция", "Обработчик ошибок"]
     },
-    {
-      category: "events",
-      question: {
-        en: "What is it called when an event travels from the target up to the root?",
-        ka: "რა ეწოდება პროცესს, როცა ივენთი ვრცელდება მიზნიდან ზემოთ root-ისკენ?",
-        ru: "Как называется процесс, когда событие распространяется от цели вверх к корню?"
-      },
-      options: {
-        en: ["Capturing", "Bubbling", "Floating", "Sinking"],
-        ka: ["Capturing", "Bubbling", "Floating", "Sinking"],
-        ru: ["Capturing", "Bubbling", "Floating", "Sinking"]
-      },
-      correctIndex: 1,
-      explanation: {
-        en: "Event bubbling means the event starts at the element and bubbles up to the window.",
-        ka: "Event bubbling ნიშნავს, რომ ივენთი იწყება ელემენტიდან და 'ამოდის' ზემოთ ფანჯარამდე.",
-        ru: "Всплытие событий означает, что событие начинается у элемента и всплывает до окна."
-      }
+    correctIndex: 0,
+    explanation: {
+      en: "A callback is a function passed into another function as an argument to be executed later.",
+      ka: "Callback არის ფუნქცია, რომელიც სხვა ფუნქციაში არგუმენტად გადაეცემა შემდეგ შესასრულებლად.",
+      ru: "Callback — это функция, переданная в другую функцию в качестве аргумента."
+    }
+  },
+  {
+    category: "variables",
+    question: {
+      en: "Which of these is NOT a primitive data type in JavaScript?",
+      ka: "ჩამოთვლილთაგან რომელი არ არის პრიმიტიული მონაცემთა ტიპი JavaScript-ში?",
+      ru: "Что из этого НЕ является примитивным типом данных в JavaScript?"
     },
-    {
-      category: "dom",
-      question: {
-        en: "How can you change the text of an HTML element?",
-        ka: "როგორ შეგიძლიათ შეცვალოთ HTML ელემენტის ტექსტი?",
-        ru: "Как можно изменить текст HTML-элемента?"
-      },
-      options: {
-        en: ["innerText", "textContent", "Both of above", "value"],
-        ka: ["innerText", "textContent", "ორივე ზემოთ ჩამოთვლილი", "value"],
-        ru: ["innerText", "textContent", "Оба варианта выше", "value"]
-      },
-      correctIndex: 2,
-      explanation: {
-        en: "Both innerText and textContent can be used to modify text.",
-        ka: "ორივე მათგანი (innerText, textContent) გამოიყენება ტექსტის შესაცვლელად.",
-        ru: "И innerText, и textContent можно использовать для изменения текста."
-      }
+    options: {
+      en: ["String", "Boolean", "Object", "Symbol"],
+      ka: ["String", "Boolean", "Object", "Symbol"],
+      ru: ["String", "Boolean", "Object", "Symbol"]
     },
-    {
-      category: "general",
-      question: {
-        en: "What is the result of '1' + 1 in JavaScript?",
-        ka: "რა არის '1' + 1-ის შედეგი JavaScript-ში?",
-        ru: "Каков результат '1' + 1 в JavaScript?"
-      },
-      options: {
-        en: ["2", "11", "NaN", "Error"],
-        ka: ["2", "11", "NaN", "Error"],
-        ru: ["2", "11", "NaN", "Error"]
-      },
-      correctIndex: 1,
+    correctIndex: 2,
+    explanation: {
+      en: "Objects are reference types, not primitive types.",
+      ka: "ობიექტები რეფერენს ტიპებია და არ მიეკუთვნება პრიმიტიულ ტიპებს.",
+      ru: "Объекты являются ссылочными типами, а не примитивными."
+    }
+  },
+  {
+    category: "functions",
+    question: {
+      en: "What is the correct syntax for an Arrow Function?",
+      ka: "როგორია 'Arrow Function'-ის სწორი სინტაქსი?",
+      ru: "Каков правильный синтаксис стрелочной функции?"
+    },
+    options: {
+      en: ["function => {}", "() => {}", "=> function()", "func => {}"],
+      ka: ["function => {}", "() => {}", "=> function()", "func => {}"],
+      ru: ["function => {}", "() => {}", "=> function()", "func => {}"]
+    },
+    correctIndex: 1,
+    explanation: {
+      en: "Arrow functions provide a shorter syntax for writing functions.",
+      ka: "Arrow ფუნქციები გვთავაზობს ფუნქციის წერის უფრო მოკლე სინტაქსს.",
+      ru: "Стрелочные функции обеспечивают более краткий синтаксис для написания функций."
+    }
+  },
+  {
+    category: "loops",
+    question: {
+      en: "How do you break out of a loop in JavaScript?",
+      ka: "როგორ გამოვიდეთ ციკლიდან JavaScript-ში?",
+      ru: "Как прервать выполнение цикла в JavaScript?"
+    },
+    options: {
+      en: ["stop", "exit", "break", "return"],
+      ka: ["stop", "exit", "break", "return"],
+      ru: ["stop", "exit", "break", "return"]
+    },
+    correctIndex: 2,
+    explanation: {
+      en: "The 'break' keyword is used to terminate a loop immediately.",
+      ka: "'break' საკვანძო სიტყვა გამოიყენება ციკლის დაუყოვნებლივ შესაწყვეტად.",
+      ru: "Ключевое слово 'break' используется для немедленного прекращения цикла."
+    }
+  },
+  {
+    category: "loops",
+    question: {
+      en: "Which keyword skips the current iteration of a loop?",
+      ka: "რომელი საკვანძო სიტყვა გამოტოვებს ციკლის მიმდინარე იტერაციას?",
+      ru: "Какое ключевое слово пропускает текущую итерацию цикла?"
+    },
+    options: {
+      en: ["skip", "pass", "continue", "next"],
+      ka: ["skip", "pass", "continue", "next"],
+      ru: ["skip", "pass", "continue", "next"]
+    },
+    correctIndex: 2,
+    explanation: {
+      en: "The 'continue' statement breaks one iteration and continues with the next.",
+      ka: "'continue' ოპერატორი წყვეტს ერთ იტერაციას და აგრძელებს შემდეგით.",
+      ru: "Оператор 'continue' прерывает одну итерацию и переходит к следующей."
+    }
+  },
+  {
+    category: "arrays",
+    question: {
+      en: "What is the first index position in a JavaScript array?",
+      ka: "რა არის პირველი ინდექსის პოზიცია JavaScript მასივში?",
+      ru: "Какова позиция первого индекса в массиве JavaScript?"
+    },
+    options: {
+      en: ["1", "0", "-1", "any"],
+      ka: ["1", "0", "-1", "any"],
+      ru: ["1", "0", "-1", "any"]
+    },
+    correctIndex: 1,
+    explanation: {
+      en: "JavaScript arrays are zero-indexed, meaning the first element is at index 0.",
+      ka: "JavaScript მასივების ინდექსაცია იწყება ნულიდან.",
+      ru: "Индексация массивов в JavaScript начинается с нуля."
+    }
+  },
+  {
+    category: "objects",
+    question: {
+      en: "Which keyword refers to the object it belongs to in a method?",
+      ka: "რომელი საკვანძო სიტყვა მიუთითებს ობიექტზე, რომელსაც ის ეკუთვნის მეთოდის შიგნით?",
+      ru: "Какое ключевое слово ссылается на объект, которому оно принадлежит в методе?"
+    },
+    options: {
+      en: ["this", "self", "object", "parent"],
+      ka: ["this", "self", "object", "parent"],
+      ru: ["this", "self", "object", "parent"]
+    },
+    correctIndex: 0,
+    explanation: {
+      en: "The 'this' keyword refers to the current object context.",
+      ka: "'this' საკვანძო სიტყვა მიუთითებს მიმდინარე ობიექტის კონტექსტზე.",
+      ru: "Ключевое слово 'this' ссылается на контекст текущего объекта."
+    }
+  },
+  {
+    category: "promises",
+    question: {
+      en: "What are the three states of a JavaScript Promise?",
+      ka: "რა არის JavaScript Promise-ის სამი მდგომარეობა?",
+      ru: "Каковы три состояния JavaScript Promise?"
+    },
+    options: {
+      en: ["Pending, Fulfilled, Rejected", "Start, Process, End", "Wait, Success, Error", "Open, Close, Pending"],
+      ka: ["Pending, Fulfilled, Rejected", "Start, Process, End", "Wait, Success, Error", "Open, Close, Pending"],
+      ru: ["Pending, Fulfilled, Rejected", "Start, Process, End", "Wait, Success, Error", "Open, Close, Pending"]
+    },
+    correctIndex: 0,
+    explanation: {
+      en: "A Promise is always in one of these three states.",
+      ka: "პრომისი ყოველთვის არის სამიდან ერთ-ერთ მდგომარეობაში.",
+      ru: "Promise всегда находится в одном из этих трех состояний."
+    }
+  },
+  {
+    category: "promises",
+    question: {
+      en: "Which keyword waits for a Promise inside an async function?",
+      ka: "რომელი საკვანძო სიტყვა ელოდება პრომისის შესრულებას async ფუნქციის შიგნით?",
+      ru: "Какое ключевое слово ожидает выполнения Promise внутри async функции?"
+    },
+    options: {
+      en: ["wait", "yield", "await", "pause"],
+      ka: ["wait", "yield", "await", "pause"],
+      ru: ["wait", "yield", "await", "pause"]
+    },
+    correctIndex: 2,
+    explanation: {
+      en: "The 'await' keyword pauses the execution of an async function until the Promise is resolved.",
+      ka: "'await' აჩერებს async ფუნქციის შესრულებას პრომისის დასრულებამდე.",
+      ru: "Ключевое слово 'await' приостанавливает выполнение async функции до завершения Promise."
+    }
+  },
+  {
+    category: "events",
+    question: {
+      en: "How do you stop the default action of an event?",
+      ka: "როგორ ვაჩერებთ ივენთის სტანდარტულ ქმედებას?",
+      ru: "Как остановить стандартное действие события?"
+    },
+    options: {
+      en: ["event.stop()", "event.preventDefault()", "event.halt()", "event.block()"],
+      ka: ["event.stop()", "event.preventDefault()", "event.halt()", "event.block()"],
+      ru: ["event.stop()", "event.preventDefault()", "event.halt()", "event.block()"]
+    },
+    correctIndex: 1,
+    explanation: {
+      en: "preventDefault() cancels the event if it is cancelable.",
+      ka: "preventDefault() აჩერებს ივენთის დეფოლტ ქმედებას (მაგალითად ლინკზე გადასვლას).",
+      ru: "preventDefault() отменяет событие, если оно отменяемое."
+    }
+  },
+  {
+    category: "events",
+    question: {
+      en: "What is it called when an event travels from the target up to the root?",
+      ka: "რა ეწოდება პროცესს, როცა ივენთი ვრცელდება მიზნიდან ზემოთ root-ისკენ?",
+      ru: "Как называется процесс, когда событие распространяется от цели вверх к корню?"
+    },
+    options: {
+      en: ["Capturing", "Bubbling", "Floating", "Sinking"],
+      ka: ["Capturing", "Bubbling", "Floating", "Sinking"],
+      ru: ["Capturing", "Bubbling", "Floating", "Sinking"]
+    },
+    correctIndex: 1,
+    explanation: {
+      en: "Event bubbling means the event starts at the element and bubbles up to the window.",
+      ka: "Event bubbling ნიშნავს, რომ ივენთი იწყება ელემენტიდან და 'ამოდის' ზემოთ ფანჯარამდე.",
+      ru: "Всплытие событий означает, что событие начинается у элемента и всплывает до окна."
+    }
+  },
+  {
+    category: "dom",
+    question: {
+      en: "How can you change the text of an HTML element?",
+      ka: "როგორ შეგიძლიათ შეცვალოთ HTML ელემენტის ტექსტი?",
+      ru: "Как можно изменить текст HTML-элемента?"
+    },
+    options: {
+      en: ["innerText", "textContent", "Both of above", "value"],
+      ka: ["innerText", "textContent", "ორივე ზემოთ ჩამოთვლილი", "value"],
+      ru: ["innerText", "textContent", "Оба варианта выше", "value"]
+    },
+    correctIndex: 2,
+    explanation: {
+      en: "Both innerText and textContent can be used to modify text.",
+      ka: "ორივე მათგანი (innerText, textContent) გამოიყენება ტექსტის შესაცვლელად.",
+      ru: "И innerText, и textContent можно использовать для изменения текста."
+    }
+  },
+  {
+    category: "general",
+    question: {
+      en: "What is the result of '1' + 1 in JavaScript?",
+      ka: "რა არის '1' + 1-ის შედეგი JavaScript-ში?",
+      ru: "Каков результат '1' + 1 в JavaScript?"
+    },
+    options: {
+      en: ["2", "11", "NaN", "Error"],
+      ka: ["2", "11", "NaN", "Error"],
+      ru: ["2", "11", "NaN", "Error"]
+    },
+    correctIndex: 1,
       explanation: {
         en: "Adding a number to a string results in string concatenation.",
         ka: "რიცხვის მიმატება სტრინგზე იწვევს მათ გადაბმას (კონკატენაციას).",
         ru: "Прибавление числа к строке приводит к конкатенации строк."
       }
-    },
-  ],
+    }
   ],
   advanced: [
-    {
-      category: "promises",
-      question: {
-        en: "What does async/await syntax simplify?",
-        ka: "რას ამარტივებს async/await სინტაქსი?",
-        ru: "Что упрощает синтаксис async/await?"
-      },
-      options: {
-        en: ["Working with Promises", "Variable declarations", "DOM manipulation", "CSS styling"],
-        ka: ["Promise-ებთან მუშაობას", "ცვლადების გამოცხადებას", "DOM მანიპულაციას", "CSS სტილიზაციას"],
-        ru: ["Работу с промисами", "Объявление переменных", "Работу с DOM", "CSS стилизацию"]
-      },
-      correctIndex: 0,
-      explanation: {
-        en: "async/await is syntactic sugar over Promises, making asynchronous code look synchronous.",
-        ka: "async/await არის სინტაქსური გამარტივება Promise-ების ზემოდან, ასინქრონულ კოდს სინქრონულის მსგავსს ხდის.",
-        ru: "async/await — синтаксический сахар над промисами, делающий асинхронный код похожим на синхронный."
-      }
+  {
+    category: "promises",
+    question: {
+      en: "What does async/await syntax simplify?",
+      ka: "რას ამარტივებს async/await სინტაქსი?",
+      ru: "Что упрощает синтаксис async/await?"
     },
-    {
-      category: "closures",
-      question: {
-        en: "What is the output of: (function(){ var a = b = 3; })(); console.log(b);",
-        ka: "რა იქნება შედეგი: (function(){ var a = b = 3; })(); console.log(b);",
-        ru: "Каков будет вывод: (function(){ var a = b = 3; })(); console.log(b);"
-      },
-      options: {
-        en: ["3", "undefined", "ReferenceError", "null"],
-        ka: ["3", "undefined", "ReferenceError", "null"],
-        ru: ["3", "undefined", "ReferenceError", "null"]
-      },
-      correctIndex: 0,
-      explanation: {
-        en: "b = 3 creates a global variable, while 'var a' is local to the IIFE.",
-        ka: "b = 3 ქმნის გლობალურ ცვლადს, ხოლო 'var a' ლოკალურია IIFE-ში.",
-        ru: "b = 3 создает глобальную переменную, а 'var a' локальна в IIFE."
-      }
+    options: {
+      en: ["Working with Promises", "Variable declarations", "DOM manipulation", "CSS styling"],
+      ka: ["Promise-ებთან მუშაობას", "ცვლადების გამოცხადებას", "DOM მანიპულაციას", "CSS სტილიზაციას"],
+      ru: ["Работу с промисами", "Объявление переменных", "Работу с DOM", "CSS стилизацию"]
     },
-    {
-      category: "promises",
-      question: {
-        en: "What does Promise.all() do?",
-        ka: "რას აკეთებს Promise.all()?",
-        ru: "Что делает Promise.all()?"
-      },
-      options: {
-        en: ["Waits for all promises to resolve", "Runs promises sequentially", "Returns the first resolved promise", "Cancels all promises"],
-        ka: ["ელოდება ყველა Promise-ის დასრულებას", "Promise-ებს თანმიმდევრობით ასრულებს", "პირველ დასრულებულ Promise-ს აბრუნებს", "ყველა Promise-ს აუქმებს"],
-        ru: ["Ждет выполнения всех промисов", "Запускает промисы последовательно", "Возвращает первый выполненный промис", "Отменяет все промисы"]
-      },
-      correctIndex: 0,
-      explanation: {
-        en: "Promise.all() takes an array of promises and resolves when all of them are fulfilled.",
-        ka: "Promise.all() იღებს Promise-ების მასივს და სრულდება, როცა ყველა შესრულებულია.",
-        ru: "Promise.all() принимает массив промисов и разрешается, когда все выполнены."
-      }
+    correctIndex: 0,
+    explanation: {
+      en: "async/await is syntactic sugar over Promises, making asynchronous code look synchronous.",
+      ka: "async/await არის სინტაქსური გამარტივება Promise-ების ზემოდან, ასინქრონულ კოდს სინქრონულის მსგავსს ხდის.",
+      ru: "async/await — синтаксический сахар над промисами, делающий асинхронный код похожим на синхронный."
+    }
+  },
+  {
+    category: "closures",
+    question: {
+      en: "What is the output of: (function(){ var a = b = 3; })(); console.log(b);",
+      ka: "რა იქნება შედეგი: (function(){ var a = b = 3; })(); console.log(b);",
+      ru: "Каков будет вывод: (function(){ var a = b = 3; })(); console.log(b);"
     },
-    {
-      category: "general",
-      question: {
-        en: "What is the event loop in JavaScript?",
-        ka: "რა არის event loop JavaScript-ში?",
-        ru: "Что такое event loop в JavaScript?"
-      },
-      options: {
-        en: ["A mechanism that handles asynchronous callbacks", "A type of for loop", "A way to repeat events", "A DOM event handler"],
-        ka: ["მექანიზმი, რომელიც ასინქრონულ callback-ებს ამუშავებს", "for ციკლის ტიპი", "მოვლენების გამეორების გზა", "DOM მოვლენის დამმუშავებელი"],
-        ru: ["Механизм обработки асинхронных колбэков", "Тип цикла for", "Способ повторения событий", "Обработчик DOM событий"]
-      },
-      correctIndex: 0,
-      explanation: {
-        en: "The event loop continuously checks the call stack and task queue, executing callbacks when the stack is empty.",
-        ka: "Event loop განუწყვეტლივ ამოწმებს call stack-ს და task queue-ს, ასრულებს callback-ებს, როცა სტეკი ცარიელია.",
-        ru: "Event loop непрерывно проверяет стек вызовов и очередь задач, выполняя колбэки при пустом стеке."
-      }
+    options: {
+      en: ["3", "undefined", "ReferenceError", "null"],
+      ka: ["3", "undefined", "ReferenceError", "null"],
+      ru: ["3", "undefined", "ReferenceError", "null"]
     },
-    {
-      category: "closures",
-      question: {
-        en: "What is a pure function?",
-        ka: "რა არის სუფთა (pure) ფუნქცია?",
-        ru: "Что такое чистая (pure) функция?"
-      },
-      options: {
-        en: ["A function with no side effects that always returns same output for same input", "A function without parameters", "A function that never returns", "A built-in JavaScript function"],
-        ka: ["ფუნქცია გვერდითი ეფექტების გარეშე, რომელიც ყოველთვის იგივე შედეგს აბრუნებს", "ფუნქცია პარამეტრების გარეშე", "ფუნქცია, რომელიც არასოდეს აბრუნებს მნიშვნელობას", "JavaScript-ის ჩაშენებული ფუნქცია"],
-        ru: ["Функция без побочных эффектов, всегда возвращающая одинаковый результат", "Функция без параметров", "Функция, ничего не возвращающая", "Встроенная функция JavaScript"]
-      },
-      correctIndex: 0,
-      explanation: {
-        en: "A pure function always produces the same output for the same input and has no side effects.",
-        ka: "სუფთა ფუნქცია ყოველთვის იგივე შედეგს აბრუნებს იგივე შესატანისთვის და არ აქვს გვერდითი ეფექტები.",
-        ru: "Чистая функция всегда возвращает одинаковый результат для одинакового ввода и не имеет побочных эффектов."
-      }
+    correctIndex: 0,
+    explanation: {
+      en: "b = 3 creates a global variable, while 'var a' is local to the IIFE.",
+      ka: "b = 3 ქმნის გლობალურ ცვლადს, ხოლო 'var a' ლოკალურია IIFE-ში.",
+      ru: "b = 3 создает глобальную переменную, а 'var a' локальна в IIFE."
+    }
+  },
+  {
+    category: "promises",
+    question: {
+      en: "What does Promise.all() do?",
+      ka: "რას აკეთებს Promise.all()?",
+      ru: "Что делает Promise.all()?"
     },
-    {
-      category: "general",
-      question: {
-        en: "What is hoisting in JavaScript?",
-        ka: "რა არის hoisting JavaScript-ში?",
-        ru: "Что такое hoisting в JavaScript?"
-      },
-      options: {
-        en: ["Moving declarations to the top of their scope", "A method to raise errors", "A way to lift DOM elements", "A debugging technique"],
-        ka: ["გამოცხადებების სკოუპის თავში გადატანა", "შეცდომების აღმოჩენის მეთოდი", "DOM ელემენტების აწევის გზა", "დებაგინგის ტექნიკა"],
-        ru: ["Перемещение объявлений наверх области видимости", "Метод вызова ошибок", "Способ поднятия DOM элементов", "Техника отладки"]
-      },
-      correctIndex: 0,
-      explanation: {
-        en: "JavaScript hoists declarations (not initializations) to the top of their containing scope.",
-        ka: "JavaScript გამოცხადებებს (არა ინიციალიზაციებს) სკოუპის თავში გადააქვს.",
-        ru: "JavaScript поднимает объявления (но не инициализации) наверх их области видимости."
-      }
+    options: {
+      en: ["Waits for all promises to resolve", "Runs promises sequentially", "Returns the first resolved promise", "Cancels all promises"],
+      ka: ["ელოდება ყველა Promise-ის დასრულებას", "Promise-ებს თანმიმდევრობით ასრულებს", "პირველ დასრულებულ Promise-ს აბრუნებს", "ყველა Promise-ს აუქმებს"],
+      ru: ["Ждет выполнения всех промисов", "Запускает промисы последовательно", "Возвращает первый выполненный промис", "Отменяет все промисы"]
     },
-    {
-      category: "objects",
-      question: {
-        en: "What is prototypal inheritance?",
-        ka: "რა არის პროტოტიპული მემკვიდრეობა?",
-        ru: "Что такое прототипное наследование?"
-      },
-      options: {
-        en: ["Objects can inherit properties from other objects via prototype chain", "Classes inherit from interfaces", "Functions inherit from objects", "Variables inherit from constants"],
-        ka: ["ობიექტები სხვა ობიექტებისგან პროტოტიპის ჯაჭვით იღებენ თვისებებს", "კლასები ინტერფეისებისგან იღებენ მემკვიდრეობას", "ფუნქციები ობიექტებისგან", "ცვლადები კონსტანტებისგან"],
-        ru: ["Объекты наследуют свойства через цепочку прототипов", "Классы наследуют от интерфейсов", "Функции наследуют от объектов", "Переменные наследуют от констант"]
-      },
-      correctIndex: 0,
-      explanation: {
-        en: "JavaScript uses prototype-based inheritance where objects can inherit from other objects directly.",
-        ka: "JavaScript იყენებს პროტოტიპზე დაფუძნებულ მემკვიდრეობას, სადაც ობიექტები პირდაპირ სხვა ობიექტებისგან მემკვიდრეობენ.",
-        ru: "JavaScript использует прототипное наследование, где объекты наследуют непосредственно от других объектов."
-      }
+    correctIndex: 0,
+    explanation: {
+      en: "Promise.all() takes an array of promises and resolves when all of them are fulfilled.",
+      ka: "Promise.all() იღებს Promise-ების მასივს და სრულდება, როცა ყველა შესრულებულია.",
+      ru: "Promise.all() принимает массив промисов и разрешается, когда все выполнены."
+    }
+  },
+  {
+    category: "general",
+    question: {
+      en: "What is the event loop in JavaScript?",
+      ka: "რა არის event loop JavaScript-ში?",
+      ru: "Что такое event loop в JavaScript?"
     },
-    {
-      category: "general",
-      question: {
-        en: "What is the Temporal Dead Zone (TDZ)?",
-        ka: "რა არის Temporal Dead Zone (TDZ)?",
-        ru: "Что такое Temporal Dead Zone (TDZ)?"
-      },
-      options: {
-        en: ["The period between variable hoisting and initialization for let/const", "A debugging technique", "A memory management concept", "A deprecated feature"],
-        ka: ["პერიოდი let/const ცვლადის hoisting-სა და ინიციალიზაციას შორის", "დებაგინგის ტექნიკა", "მეხსიერების მართვის კონცეფცია", "მოძველებული ფუნქცია"],
-        ru: ["Период между поднятием и инициализацией для let/const", "Техника отладки", "Концепция управления памятью", "Устаревшая возможность"]
-      },
-      correctIndex: 0,
-      explanation: {
-        en: "TDZ is the time between entering a scope where a variable is declared with let/const and its actual declaration/initialization.",
-        ka: "TDZ არის დრო let/const ცვლადის სკოუპში შესვლასა და მის რეალურ გამოცხადებას/ინიციალიზაციას შორის.",
-        ru: "TDZ — это время между входом в область видимости, где переменная объявлена с let/const, и её фактической инициализацией."
-      }
+    options: {
+      en: ["A mechanism that handles asynchronous callbacks", "A type of for loop", "A way to repeat events", "A DOM event handler"],
+      ka: ["მექანიზმი, რომელიც ასინქრონულ callback-ებს ამუშავებს", "for ციკლის ტიპი", "მოვლენების გამეორების გზა", "DOM მოვლენის დამმუშავებელი"],
+      ru: ["Механизм обработки асинхронных колбэков", "Тип цикла for", "Способ повторения событий", "Обработчик DOM событий"]
     },
-    {
-      category: "functions",
-      question: {
-        en: "What is function currying?",
-        ka: "რა არის ფუნქციის currying?",
-        ru: "Что такое каррирование функции?"
-      },
-      options: {
-        en: ["Transforming a function with multiple arguments into nested single-argument functions", "A way to name functions", "A method to delete functions", "A debugging pattern"],
-        ka: ["ფუნქციის გარდაქმნა მრავალი არგუმენტიდან ჩადგმულ ერთარგუმენტიან ფუნქციებად", "ფუნქციების დასახელების გზა", "ფუნქციების წაშლის მეთოდი", "დებაგინგის პატერნი"],
-        ru: ["Преобразование функции с несколькими аргументами в вложенные одноаргументные", "Способ именования функций", "Метод удаления функций", "Паттерн отладки"]
-      },
-      correctIndex: 0,
-      explanation: {
-        en: "Currying transforms f(a, b, c) into f(a)(b)(c), allowing partial application of arguments.",
-        ka: "Currying გარდაქმნის f(a, b, c)-ს f(a)(b)(c)-ად, რაც არგუმენტების ნაწილობრივ გამოყენებას საშუალებას იძლევა.",
-        ru: "Каррирование преобразует f(a, b, c) в f(a)(b)(c), позволяя частичное применение аргументов."
-      }
+    correctIndex: 0,
+    explanation: {
+      en: "The event loop continuously checks the call stack and task queue, executing callbacks when the stack is empty.",
+      ka: "Event loop განუწყვეტლივ ამოწმებს call stack-ს და task queue-ს, ასრულებს callback-ებს, როცა სტეკი ცარიელია.",
+      ru: "Event loop непрерывно проверяет стек вызовов и очередь задач, выполняя колбэки при пустом стеке."
+    }
+  },
+  {
+    category: "closures",
+    question: {
+      en: "What is a pure function?",
+      ka: "რა არის სუფთა (pure) ფუნქცია?",
+      ru: "Что такое чистая (pure) функция?"
     },
-    {
-      category: "functions",
-      question: {
-        en: "What is a function passed as an argument to another function called?",
-        ka: "რა ეწოდება ფუნქციას, რომელიც არგუმენტად გადაეცემა სხვა ფუნქციას?",
-        ru: "Как называется функция, передаваемая в качестве аргумента другой функции?"
-      },
-      options: {
-        en: ["Callback", "Inner function", "Method", "Constructor"],
-        ka: ["Callback", "Inner function", "Method", "Constructor"],
-        ru: ["Callback", "Inner function", "Method", "Constructor"]
-      },
-      correctIndex: 0,
-      explanation: {
-        en: "A callback function is a function executed after another function has finished.",
-        ka: "Callback ფუნქცია არის ფუნქცია, რომელიც სრულდება მას შემდეგ, რაც სხვა ფუნქცია დაასრულებს მუშაობას.",
-        ru: "Колбэк-функция — это функция, которая выполняется после завершения другой функции."
-      }
+    options: {
+      en: ["A function with no side effects that always returns same output for same input", "A function without parameters", "A function that never returns", "A built-in JavaScript function"],
+      ka: ["ფუნქცია გვერდითი ეფექტების გარეშე, რომელიც ყოველთვის იგივე შედეგს აბრუნებს", "ფუნქცია პარამეტრების გარეშე", "ფუნქცია, რომელიც არასოდეს აბრუნებს მნიშვნელობას", "JavaScript-ის ჩაშენებული ფუნქცია"],
+      ru: ["Функция без побочных эффектов, всегда возвращающая одинаковый результат", "Функция без параметров", "Функция, ничего не возвращающая", "Встроенная функция JavaScript"]
     },
-    {
-      category: "arrays",
-      question: {
-        en: "Which method creates a new array with all elements that pass a test?",
-        ka: "რომელი მეთოდი ქმნის ახალ მასივს იმ ელემენტებით, რომლებიც გადიან ტესტს?",
-        ru: "Какой метод создает новый массив со всеми элементами, прошедшими проверку?"
-      },
-      options: {
-        en: ["map()", "forEach()", "filter()", "reduce()"],
-        ka: ["map()", "forEach()", "filter()", "reduce()"],
-        ru: ["map()", "forEach()", "filter()", "reduce()"]
-      },
-      correctIndex: 2,
-      explanation: {
-        en: "The filter() method creates a new array with all elements that pass the criteria.",
-        ka: "filter() მეთოდი ქმნის ახალ მასივს მხოლოდ იმ ელემენტებისგან, რომლებიც აკმაყოფილებენ პირობას.",
-        ru: "Метод filter() создает новый массив со всеми элементами, подходящими под условие."
-      }
+    correctIndex: 0,
+    explanation: {
+      en: "A pure function always produces the same output for the same input and has no side effects.",
+      ka: "სუფთა ფუნქცია ყოველთვის იგივე შედეგს აბრუნებს იგივე შესატანისთვის და არ აქვს გვერდითი ეფექტები.",
+      ru: "Чистая функция всегда возвращает одинаковый результат для одинакового ввода и не имеет побочных эффектов."
+    }
+  },
+  {
+    category: "general",
+    question: {
+      en: "What is hoisting in JavaScript?",
+      ka: "რა არის hoisting JavaScript-ში?",
+      ru: "Что такое hoisting в JavaScript?"
     },
-    {
-      category: "objects",
-      question: {
-        en: "Which method is used to copy all enumerable properties from one object to another?",
-        ka: "რომელი მეთოდი გამოიყენება ერთი ობიექტიდან მეორეში ყველა თვისების გადასაკოპირებლად?",
-        ru: "Какой метод используется для копирования свойств из одного объекта в другой?"
-      },
-      options: {
-        en: ["Object.copy()", "Object.assign()", "Object.clone()", "Object.merge()"],
-        ka: ["Object.copy()", "Object.assign()", "Object.clone()", "Object.merge()"],
-        ru: ["Object.copy()", "Object.assign()", "Object.clone()", "Object.merge()"]
-      },
-      correctIndex: 1,
-      explanation: {
-        en: "Object.assign() copies properties from source objects to a target object.",
-        ka: "Object.assign() აკოპირებს თვისებებს წყარო ობიექტიდან სამიზნე ობიექტში.",
-        ru: "Object.assign() копирует свойства из исходных объектов в целевой объект."
-      }
+    options: {
+      en: ["Moving declarations to the top of their scope", "A method to raise errors", "A way to lift DOM elements", "A debugging technique"],
+      ka: ["გამოცხადებების სკოუპის თავში გადატანა", "შეცდომების აღმოჩენის მეთოდი", "DOM ელემენტების აწევის გზა", "დებაგინგის ტექნიკა"],
+      ru: ["Перемещение объявлений наверх области видимости", "Метод вызова ошибок", "Способ поднятия DOM элементов", "Техника отладки"]
     },
-    {
-      category: "promises",
-      question: {
-        en: "Which method is used to handle Promise rejections?",
-        ka: "რომელი მეთოდი გამოიყენება პრომისის უარყოფის (rejection) დასამუშავებლად?",
-        ru: "Какой метод используется для обработки отклонений Promise?"
-      },
-      options: {
-        en: ["then()", "finally()", "catch()", "error()"],
-        ka: ["then()", "finally()", "catch()", "error()"],
-        ru: ["then()", "finally()", "catch()", "error()"]
-      },
-      correctIndex: 2,
-      explanation: {
-        en: "The .catch() method is used to handle errors or rejected promises.",
-        ka: ".catch() მეთოდი გამოიყენება შეცდომების ან უარყოფილი პრომისების დასამუშავებლად.",
-        ru: "Метод .catch() используется для обработки ошибок или отклоненных промисов."
-      }
+    correctIndex: 0,
+    explanation: {
+      en: "JavaScript hoists declarations (not initializations) to the top of their containing scope.",
+      ka: "JavaScript გამოცხადებებს (არა ინიციალიზაციებს) სკოუპის თავში გადააქვს.",
+      ru: "JavaScript поднимает объявления (но не инициализации) наверх их области видимости."
+    }
+  },
+  {
+    category: "objects",
+    question: {
+      en: "What is prototypal inheritance?",
+      ka: "რა არის პროტოტიპული მემკვიდრეობა?",
+      ru: "Что такое прототипное наследование?"
     },
-    {
-      category: "closures",
-      question: {
-        en: "What is a closure in JavaScript?",
-        ka: "რა არის Closure (ჩაკეტვა) JavaScript-ში?",
-        ru: "Что такое замыкание в JavaScript?"
-      },
-      options: {
-        en: ["A way to close a function", "A function with its lexical environment", "A private variable", "A type of error"],
-        ka: ["ფუნქციის დახურვის გზა", "ფუნქცია მის ლექსიკურ გარემოსთან ერთად", "პრივატული ცვლადი", "შეცდომის ტიპი"],
-        ru: ["Способ закрыть функцию", "Функция вместе со своим лексическим окружением", "Приватная переменная", "Тип ошибки"]
-      },
-      correctIndex: 1,
-      explanation: {
-        en: "A closure gives access to an outer function's scope from an inner function.",
-        ka: "Closure გაძლევთ წვდომას გარე ფუნქციის სკოუპზე შიდა ფუნქციიდან.",
-        ru: "Замыкание дает доступ к области видимости внешней функции из внутренней функции."
-      }
+    options: {
+      en: ["Objects can inherit properties from other objects via prototype chain", "Classes inherit from interfaces", "Functions inherit from objects", "Variables inherit from constants"],
+      ka: ["ობიექტები სხვა ობიექტებისგან პროტოტიპის ჯაჭვით იღებენ თვისებებს", "კლასები ინტერფეისებისგან იღებენ მემკვიდრეობას", "ფუნქციები ობიექტებისგან", "ცვლადები კონსტანტებისგან"],
+      ru: ["Объекты наследуют свойства через цепочку прототипов", "Классы наследуют от интерфейсов", "Функции наследуют от объектов", "Переменные наследуют от констант"]
     },
-    {
-      category: "closures",
-      question: {
-        en: "Why are closures useful for data privacy?",
-        ka: "რატომ არის Closure სასარგებლო მონაცემთა პრივატულობისთვის?",
-        ru: "Почему замыкания полезны для конфиденциальности данных?"
-      },
-      options: {
-        en: ["They hide variables from the global scope", "They encrypt data", "They delete variables", "They make code run faster"],
-        ka: ["ისინი მალავენ ცვლადებს გლობალური სკოუპიდან", "ისინი აკეთებენ მონაცემთა ენკრიპციას", "ისინი შლიან ცვლადებს", "ისინი კოდს უფრო სწრაფს ხდიან"],
-        ru: ["Они скрывают переменные из глобальной области видимости", "Они шифруют данные", "Они удаляют переменные", "Они ускоряют выполнение кода"]
-      },
-      correctIndex: 0,
-      explanation: {
-        en: "Closures allow creating private variables that cannot be accessed from outside.",
-        ka: "Closure-ები საშუალებას გვაძლევს შევქმნათ პრივატული ცვლადები, რომლებთან წვდომაც გარედან შეუძლებელია.",
-        ru: "Замыкания позволяют создавать приватные переменные, к которым нельзя получить доступ извне."
-      }
+    correctIndex: 0,
+    explanation: {
+      en: "JavaScript uses prototype-based inheritance where objects can inherit from other objects directly.",
+      ka: "JavaScript იყენებს პროტოტიპზე დაფუძნებულ მემკვიდრეობას, სადაც ობიექტები პირდაპირ სხვა ობიექტებისგან მემკვიდრეობენ.",
+      ru: "JavaScript использует прототипное наследование, где объекты наследуют непосредственно от других объектов."
+    }
+  },
+  {
+    category: "general",
+    question: {
+      en: "What is the Temporal Dead Zone (TDZ)?",
+      ka: "რა არის Temporal Dead Zone (TDZ)?",
+      ru: "Что такое Temporal Dead Zone (TDZ)?"
     },
-    {
-      category: "closures",
-      question: {
-        en: "When is a closure created?",
-        ka: "როდის იქმნება Closure?",
-        ru: "Когда создается замыкание?"
-      },
-      options: {
-        en: ["When a function is called", "When a function is defined inside another function", "When the page loads", "Only in strict mode"],
-        ka: ["როცა ფუნქცია გამოიძახება", "როცა ფუნქცია განისაზღვრება სხვა ფუნქციის შიგნით", "გვერდის ჩატვირთვისას", "მხოლოდ strict mode-ში"],
-        ru: ["При вызове функции", "Когда функция определяется внутри другой функции", "При загрузке страницы", "Только в строгом режиме"]
-      },
-      correctIndex: 1,
+    options: {
+      en: ["The period between variable hoisting and initialization for let/const", "A debugging technique", "A memory management concept", "A deprecated feature"],
+      ka: ["პერიოდი let/const ცვლადის hoisting-სა და ინიციალიზაციას შორის", "დებაგინგის ტექნიკა", "მეხსიერების მართვის კონცეფცია", "მოძველებული ფუნქცია"],
+      ru: ["Период между поднятием и инициализацией для let/const", "Техника отладки", "Концепция управления памятью", "Устаревшая возможность"]
+    },
+    correctIndex: 0,
+    explanation: {
+      en: "TDZ is the time between entering a scope where a variable is declared with let/const and its actual declaration/initialization.",
+      ka: "TDZ არის დრო let/const ცვლადის სკოუპში შესვლასა და მის რეალურ გამოცხადებას/ინიციალიზაციას შორის.",
+      ru: "TDZ — это время между входом в область видимости, где переменная объявлена с let/const, и её фактической инициализацией."
+    }
+  },
+  {
+    category: "functions",
+    question: {
+      en: "What is function currying?",
+      ka: "რა არის ფუნქციის currying?",
+      ru: "Что такое каррирование функции?"
+    },
+    options: {
+      en: ["Transforming a function with multiple arguments into nested single-argument functions", "A way to name functions", "A method to delete functions", "A debugging pattern"],
+      ka: ["ფუნქციის გარდაქმნა მრავალი არგუმენტიდან ჩადგმულ ერთარგუმენტიან ფუნქციებად", "ფუნქციების დასახელების გზა", "ფუნქციების წაშლის მეთოდი", "დებაგინგის პატერნი"],
+      ru: ["Преобразование функции с несколькими аргументами в вложенные одноаргументные", "Способ именования функций", "Метод удаления функций", "Паттерн отладки"]
+    },
+    correctIndex: 0,
+    explanation: {
+      en: "Currying transforms f(a, b, c) into f(a)(b)(c), allowing partial application of arguments.",
+      ka: "Currying გარდაქმნის f(a, b, c)-ს f(a)(b)(c)-ად, რაც არგუმენტების ნაწილობრივ გამოყენებას საშუალებას იძლევა.",
+      ru: "Каррирование преобразует f(a, b, c) в f(a)(b)(c), позволяя частичное применение аргументов."
+    }
+  },
+  {
+    category: "functions",
+    question: {
+      en: "What is a function passed as an argument to another function called?",
+      ka: "რა ეწოდება ფუნქციას, რომელიც არგუმენტად გადაეცემა სხვა ფუნქციას?",
+      ru: "Как называется функция, передаваемая в качестве аргумента другой функции?"
+    },
+    options: {
+      en: ["Callback", "Inner function", "Method", "Constructor"],
+      ka: ["Callback", "Inner function", "Method", "Constructor"],
+      ru: ["Callback", "Inner function", "Method", "Constructor"]
+    },
+    correctIndex: 0,
+    explanation: {
+      en: "A callback function is a function executed after another function has finished.",
+      ka: "Callback ფუნქცია არის ფუნქცია, რომელიც სრულდება მას შემდეგ, რაც სხვა ფუნქცია დაასრულებს მუშაობას.",
+      ru: "Колбэк-функция — это функция, которая выполняется после завершения другой функции."
+    }
+  },
+  {
+    category: "arrays",
+    question: {
+      en: "Which method creates a new array with all elements that pass a test?",
+      ka: "რომელი მეთოდი ქმნის ახალ მასივს იმ ელემენტებით, რომლებიც გადიან ტესტს?",
+      ru: "Какой метод создает новый массив со всеми элементами, прошедшими проверку?"
+    },
+    options: {
+      en: ["map()", "forEach()", "filter()", "reduce()"],
+      ka: ["map()", "forEach()", "filter()", "reduce()"],
+      ru: ["map()", "forEach()", "filter()", "reduce()"]
+    },
+    correctIndex: 2,
+    explanation: {
+      en: "The filter() method creates a new array with all elements that pass the criteria.",
+      ka: "filter() მეთოდი ქმნის ახალ მასივს მხოლოდ იმ ელემენტებისგან, რომლებიც აკმაყოფილებენ პირობას.",
+      ru: "Метод filter() создает новый массив со всеми элементами, подходящими под условие."
+    }
+  },
+  {
+    category: "objects",
+    question: {
+      en: "Which method is used to copy all enumerable properties from one object to another?",
+      ka: "რომელი მეთოდი გამოიყენება ერთი ობიექტიდან მეორეში ყველა თვისების გადასაკოპირებლად?",
+      ru: "Какой метод используется для копирования свойств из одного объекта в другой?"
+    },
+    options: {
+      en: ["Object.copy()", "Object.assign()", "Object.clone()", "Object.merge()"],
+      ka: ["Object.copy()", "Object.assign()", "Object.clone()", "Object.merge()"],
+      ru: ["Object.copy()", "Object.assign()", "Object.clone()", "Object.merge()"]
+    },
+    correctIndex: 1,
+    explanation: {
+      en: "Object.assign() copies properties from source objects to a target object.",
+      ka: "Object.assign() აკოპირებს თვისებებს წყარო ობიექტიდან სამიზნე ობიექტში.",
+      ru: "Object.assign() копирует свойства из исходных объектов в целевой объект."
+    }
+  },
+  {
+    category: "promises",
+    question: {
+      en: "Which method is used to handle Promise rejections?",
+      ka: "რომელი მეთოდი გამოიყენება პრომისის უარყოფის (rejection) დასამუშავებლად?",
+      ru: "Какой метод используется для обработки отклонений Promise?"
+    },
+    options: {
+      en: ["then()", "finally()", "catch()", "error()"],
+      ka: ["then()", "finally()", "catch()", "error()"],
+      ru: ["then()", "finally()", "catch()", "error()"]
+    },
+    correctIndex: 2,
+    explanation: {
+      en: "The .catch() method is used to handle errors or rejected promises.",
+      ka: ".catch() მეთოდი გამოიყენება შეცდომების ან უარყოფილი პრომისების დასამუშავებლად.",
+      ru: "Метод .catch() используется для обработки ошибок или отклоненных промисов."
+    }
+  },
+  {
+    category: "closures",
+    question: {
+      en: "What is a closure in JavaScript?",
+      ka: "რა არის Closure (ჩაკეტვა) JavaScript-ში?",
+      ru: "Что такое замыкание в JavaScript?"
+    },
+    options: {
+      en: ["A way to close a function", "A function with its lexical environment", "A private variable", "A type of error"],
+      ka: ["ფუნქციის დახურვის გზა", "ფუნქცია მის ლექსიკურ გარემოსთან ერთად", "პრივატული ცვლადი", "შეცდომის ტიპი"],
+      ru: ["Способ закрыть функцию", "Функция вместе со своим лексическим окружением", "Приватная переменная", "Тип ошибки"]
+    },
+    correctIndex: 1,
+    explanation: {
+      en: "A closure gives access to an outer function's scope from an inner function.",
+      ka: "Closure გაძლევთ წვდომას გარე ფუნქციის სკოუპზე შიდა ფუნქციიდან.",
+      ru: "Замыкание дает доступ к области видимости внешней функции из внутренней функции."
+    }
+  },
+  {
+    category: "closures",
+    question: {
+      en: "Why are closures useful for data privacy?",
+      ka: "რატომ არის Closure სასარგებლო მონაცემთა პრივატულობისთვის?",
+      ru: "Почему замыкания полезны для конфиденциальности данных?"
+    },
+    options: {
+      en: ["They hide variables from the global scope", "They encrypt data", "They delete variables", "They make code run faster"],
+      ka: ["ისინი მალავენ ცვლადებს გლობალური სკოუპიდან", "ისინი აკეთებენ მონაცემთა ენკრიპციას", "ისინი შლიან ცვლადებს", "ისინი კოდს უფრო სწრაფს ხდიან"],
+      ru: ["Они скрывают переменные из глобальной области видимости", "Они шифруют данные", "Они удаляют переменные", "Они ускоряют выполнение кода"]
+    },
+    correctIndex: 0,
+    explanation: {
+      en: "Closures allow creating private variables that cannot be accessed from outside.",
+      ka: "Closure-ები საშუალებას გვაძლევს შევქმნათ პრივატული ცვლადები, რომლებთან წვდომაც გარედან შეუძლებელია.",
+      ru: "Замыкания позволяют создавать приватные переменные, к которым нельзя получить доступ извне."
+    }
+  },
+  {
+    category: "closures",
+    question: {
+      en: "When is a closure created?",
+      ka: "როდის იქმნება Closure?",
+      ru: "Когда создается замыкание?"
+    },
+    options: {
+      en: ["When a function is called", "When a function is defined inside another function", "When the page loads", "Only in strict mode"],
+      ka: ["როცა ფუნქცია გამოიძახება", "როცა ფუნქცია განისაზღვრება სხვა ფუნქციის შიგნით", "გვერდის ჩატვირთვისას", "მხოლოდ strict mode-ში"],
+      ru: ["При вызове функции", "Когда функция определяется внутри другой функции", "При загрузке страницы", "Только в строгом режиме"]
+    },
+    correctIndex: 1,
       explanation: {
         en: "A closure is formed whenever a function is defined within another function's scope.",
         ka: "Closure ფორმირდება ყოველთვის, როცა ფუნქცია განისაზღვრება სხვა ფუნქციის შიგნით.",
         ru: "Замыкание формируется всякий раз, когда функция определяется в области видимости другой функции."
       }
-    },
-  ],
+    }
   ]
 };
 
 export async function getQuestions(difficulty, count, category = 'all') {
   const customQs = await getCustomQuestions();
   const fillBlankQs = await getFillBlankQuestions(difficulty, 20); // Get plenty to shuffle
-  
+
   let defaultQs = (defaultQuestions[difficulty] || []).map(q => ({ ...q, type: 'mcq' }));
   let customMcq = customQs.filter(q => q.difficulty === difficulty).map(q => ({ ...q, type: 'mcq' }));
   let fillBlankProcessed = fillBlankQs.map(q => ({ ...q, type: 'fill-blank' }));
@@ -1100,9 +1097,9 @@ export async function getQuestions(difficulty, count, category = 'all') {
     customMcq = customMcq.filter(q => q.category === category);
     fillBlankProcessed = fillBlankProcessed.filter(q => q.category === category);
   }
-  
+
   const allQuestions = [...defaultQs, ...customMcq, ...fillBlankProcessed].filter(Boolean);
-  
+
   const shuffled = [...allQuestions].sort(() => Math.random() - 0.5);
   return shuffled.slice(0, count);
 }
