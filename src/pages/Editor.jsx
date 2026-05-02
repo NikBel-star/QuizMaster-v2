@@ -1,4 +1,4 @@
-import React, { useState, useCallback, useEffect } from 'react';
+import React, { useState, useCallback, useEffect, useMemo } from 'react';
 import { useLanguage } from '@/lib/i18n.jsx';
 import { getCustomQuestions, CATEGORIES, getBuiltInMcqQuestions } from '@/lib/quizData';
 import { getBuiltInFillBlankQuestions, getCustomFillBlankQuestions } from '@/lib/fillBlankData';
@@ -39,6 +39,25 @@ export default function Editor() {
     const byCategory = filterCategory === 'all' || q.category === filterCategory;
     return byDifficulty && byCategory;
   });
+
+  const categoryCounts = useMemo(() => {
+    const counts = Object.fromEntries(CATEGORIES.map((c) => [c, 0]));
+    const pool = filterDifficulty === 'all'
+      ? questions
+      : questions.filter((q) => q.difficulty === filterDifficulty);
+
+    pool.forEach((q) => {
+      if (!q.category) return;
+      counts[q.category] = (counts[q.category] || 0) + 1;
+    });
+
+    return counts;
+  }, [questions, filterDifficulty]);
+
+  const totalByDifficulty = useMemo(
+    () => Object.values(categoryCounts).reduce((sum, n) => sum + n, 0),
+    [categoryCounts]
+  );
 
   return (
     <div className="max-w-4xl mx-auto px-4 py-8">
@@ -109,9 +128,13 @@ export default function Editor() {
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="all">{t('allCategories')}</SelectItem>
+                    <SelectItem value="all" rightSlot={totalByDifficulty}>
+                      {t('allCategories')}
+                    </SelectItem>
                     {CATEGORIES.map((c) => (
-                      <SelectItem key={c} value={c}>{t(c)}</SelectItem>
+                      <SelectItem key={c} value={c} rightSlot={categoryCounts[c] ?? 0}>
+                        {t(c)}
+                      </SelectItem>
                     ))}
                   </SelectContent>
                 </Select>
