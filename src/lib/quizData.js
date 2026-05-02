@@ -174,24 +174,177 @@ const defaultQuestions = {
       }
     },
     {
-      category: "objects",
+      category: "functions",
       question: {
-        en: "How do you access a property of an object?",
-        ka: "როგორ მივწვდეთ ობიექტის თვისებას?",
-        ru: "Как получить доступ к свойству объекта?"
+        en: "How do you call a function named 'myFunction'?",
+        ka: "როგორ გამოვიძახოთ ფუნქცია სახელით 'myFunction'?",
+        ru: "Как вызвать функцию с именем 'myFunction'?"
       },
       options: {
-        en: ["obj.property", "obj->property", "obj::property", "obj#property"],
-        ka: ["obj.property", "obj->property", "obj::property", "obj#property"],
-        ru: ["obj.property", "obj->property", "obj::property", "obj#property"]
+        en: ["call myFunction()", "myFunction()", "execute myFunction", "run.myFunction()"],
+        ka: ["call myFunction()", "myFunction()", "execute myFunction", "run.myFunction()"],
+        ru: ["call myFunction()", "myFunction()", "execute myFunction", "run.myFunction()"]
+      },
+      correctIndex: 1,
+      explanation: {
+        en: "A function is invoked by using its name followed by parentheses.",
+        ka: "ფუნქცია გამოიძახება მისი სახელისა და ფრჩხილების გამოყენებით.",
+        ru: "Функция вызывается с использованием ее имени и круглых скобок."
+      }
+    },
+    {
+      category: "loops",
+      question: {
+        en: "Which loop executes at least once even if the condition is false?",
+        ka: "რომელი ციკლი სრულდება ერთხელ მაინც, მაშინაც კი, თუ პირობა მცდარია?",
+        ru: "Какой цикл выполняется хотя бы один раз, даже если условие ложно?"
+      },
+      options: {
+        en: ["for loop", "while loop", "do...while loop", "foreach loop"],
+        ka: ["for loop", "while loop", "do...while loop", "foreach loop"],
+        ru: ["for loop", "while loop", "do...while loop", "foreach loop"]
+      },
+      correctIndex: 2,
+      explanation: {
+        en: "The do...while loop block is executed once before the condition is tested.",
+        ka: "do...while ციკლის ბლოკი სრულდება ერთხელ, სანამ მოხდება პირობის შემოწმება.",
+        ru: "Блок цикла do...while выполняется один раз перед проверкой условия."
+      }
+    },
+    {
+      category: "arrays",
+      question: {
+        en: "Which method adds a new element to the end of an array?",
+        ka: "რომელი მეთოდი ამატებს ახალ ელემენტს მასივის ბოლოში?",
+        ru: "Какой метод добавляет новый элемент в конец массива?"
+      },
+      options: {
+        en: ["push()", "pop()", "shift()", "unshift()"],
+        ka: ["push()", "pop()", "shift()", "unshift()"],
+        ru: ["push()", "pop()", "shift()", "unshift()"]
       },
       correctIndex: 0,
       explanation: {
-        en: "Dot notation (obj.property) or bracket notation (obj['property']) can be used.",
-        ka: "წერტილის ნოტაცია (obj.property) ან ფრჩხილის ნოტაცია (obj['property']) გამოიყენება.",
-        ru: "Используется точечная нотация (obj.property) или скобочная (obj['property'])."
+        en: "The push() method adds one or more elements to the end of an array.",
+        ka: "push() მეთოდი ამატებს ერთ ან მეტ ელემენტს მასივის ბოლოში.",
+        ru: "Метод push() добавляет один или несколько элементов в конец массива."
       }
     },
+    {
+      category: "objects",
+      question: {
+        en: "How do you access the 'name' property of an object 'user'?",
+        ka: "როგორ მივწვდეთ 'user' ობიექტის 'name' თვისებას?",
+        ru: "Как получить доступ к свойству 'name' объекта 'user'?"
+      },
+      options: {
+        en: ["user['name']", "user.name", "Both of above", "user->name"],
+        ka: ["user['name']", "user.name", "ორივე ზემოთ ჩამოთვლილი", "user->name"],
+        ru: ["user['name']", "user.name", "Оба варианта выше", "user->name"]
+      },
+      correctIndex: 2,
+      explanation: {
+        en: "Object properties can be accessed using both dot notation and bracket notation.",
+        ka: "ობიექტის თვისებებთან წვდომა შესაძლებელია როგორც წერტილის, ისე კვადრატული ფრჩხილების გამოყენებით.",
+        ru: "К свойствам объекта можно обращаться как через точку, так и через квадратные скобки."
+      }
+    },
+    {
+      category: "events",
+      question: {
+        en: "Which method is used to attach an event handler to an element?",
+        ka: "რომელი მეთოდი გამოიყენება ელემენტზე ივენთის მისაბმელად?",
+        ru: "Какой метод используется для привязки обработчика событий к элементу?"
+      },
+      options: {
+        en: ["addListener()", "attachEvent()", "addEventListener()", "onEvent()"],
+        ka: ["addListener()", "attachEvent()", "addEventListener()", "onEvent()"],
+        ru: ["addListener()", "attachEvent()", "addEventListener()", "onEvent()"]
+      },
+      correctIndex: 2,
+      explanation: {
+        en: "addEventListener() is the standard method to register an event listener.",
+        ka: "addEventListener() არის სტანდარტული მეთოდი ივენთის დასარეგისტრირებლად.",
+        ru: "addEventListener() — это стандартный метод регистрации обработчика событий."
+      }
+    },
+    {
+      category: "dom",
+      question: {
+        en: "What does DOM stand for?",
+        ka: "რას ნიშნავს DOM?",
+        ru: "Что означает DOM?"
+      },
+      options: {
+        en: ["Document Object Model", "Data Object Model", "Digital Objects Management", "Document Order Model"],
+        ka: ["Document Object Model", "Data Object Model", "Digital Objects Management", "Document Order Model"],
+        ru: ["Document Object Model", "Data Object Model", "Digital Objects Management", "Document Order Model"]
+      },
+      correctIndex: 0,
+      explanation: {
+        en: "DOM is an API for HTML and XML documents.",
+        ka: "DOM არის API HTML და XML დოკუმენტებისთვის.",
+        ru: "DOM — это API для HTML и XML документов."
+      }
+    },
+    {
+      category: "dom",
+      question: {
+        en: "Which method selects an element by its ID?",
+        ka: "რომელი მეთოდი ირჩევს ელემენტს მისი ID-ით?",
+        ru: "Какой метод выбирает элемент по его ID?"
+      },
+      options: {
+        en: ["getElementByClassName()", "querySelector()", "getElementById()", "findId()"],
+        ka: ["getElementByClassName()", "querySelector()", "getElementById()", "findId()"],
+        ru: ["getElementByClassName()", "querySelector()", "getElementById()", "findId()"]
+      },
+      correctIndex: 2,
+      explanation: {
+        en: "getElementById() is the most efficient way to get a specific element.",
+        ka: "getElementById() არის ყველაზე ეფექტური გზა კონკრეტული ელემენტის მისაღებად.",
+        ru: "getElementById() — самый эффективный способ получить конкретный элемент."
+      }
+    },
+    {
+      category: "general",
+      question: {
+        en: "Which organization defines the JavaScript standard?",
+        ka: "რომელი ორგანიზაცია განსაზღვრავს JavaScript-ის სტანდარტს?",
+        ru: "Какая организация определяет стандарт JavaScript?"
+      },
+      options: {
+        en: ["W3C", "ECMA International", "Google", "Mozilla"],
+        ka: ["W3C", "ECMA International", "Google", "Mozilla"],
+        ru: ["W3C", "ECMA International", "Google", "Mozilla"]
+      },
+      correctIndex: 1,
+      explanation: {
+        en: "ECMA International maintains the ECMAScript standard.",
+        ka: "ECMA International აწესებს ECMAScript სტანდარტს.",
+        ru: "ECMA International поддерживает стандарт ECMAScript."
+      }
+    },
+    {
+      category: "general",
+      question: {
+        en: "Is JavaScript a case-sensitive language?",
+        ka: "არის თუ არა JavaScript რეგისტრზე მგრძნობიარე (case-sensitive) ენა?",
+        ru: "Является ли JavaScript языком, чувствительным к регистру?"
+      },
+      options: {
+        en: ["Yes", "No", "Only for variables", "Only for strings"],
+        ka: ["დიახ", "არა", "მხოლოდ ცვლადებისთვის", "მხოლოდ სტრინგებისთვის"],
+        ru: ["Да", "Нет", "Только для переменных", "Только для строк"]
+      },
+      correctIndex: 0,
+      explanation: {
+        en: "JavaScript is case-sensitive (e.g., 'myVar' and 'myvar' are different).",
+        ka: "JavaScript რეგისტრზე მგრძნობიარეა (მაგ: 'A' და 'a' სხვადასხვაა).",
+        ru: "JavaScript чувствителен к регистру (например, 'myVar' и 'myvar' — это разные вещи)."
+      }
+    },
+  ],
   ],
   intermediate: [
     {
@@ -396,24 +549,234 @@ const defaultQuestions = {
       }
     },
     {
-      category: "general",
+      category: "variables",
       question: {
-        en: "What does JSON.parse() do?",
-        ka: "რას აკეთებს JSON.parse()?",
-        ru: "Что делает JSON.parse()?"
+        en: "Which of these is NOT a primitive data type in JavaScript?",
+        ka: "ჩამოთვლილთაგან რომელი არ არის პრიმიტიული მონაცემთა ტიპი JavaScript-ში?",
+        ru: "Что из этого НЕ является примитивным типом данных в JavaScript?"
       },
       options: {
-        en: ["Converts JSON string to JavaScript object", "Converts object to JSON string", "Validates JSON", "Creates a new JSON file"],
-        ka: ["JSON სტრინგს JavaScript ობიექტად გარდაქმნის", "ობიექტს JSON სტრინგად გარდაქმნის", "JSON-ს ვალიდაციას ახდენს", "ახალ JSON ფაილს ქმნის"],
-        ru: ["Преобразует JSON строку в объект JavaScript", "Преобразует объект в JSON строку", "Проверяет JSON", "Создает новый JSON файл"]
+        en: ["String", "Boolean", "Object", "Symbol"],
+        ka: ["String", "Boolean", "Object", "Symbol"],
+        ru: ["String", "Boolean", "Object", "Symbol"]
+      },
+      correctIndex: 2,
+      explanation: {
+        en: "Objects are reference types, not primitive types.",
+        ka: "ობიექტები რეფერენს ტიპებია და არ მიეკუთვნება პრიმიტიულ ტიპებს.",
+        ru: "Объекты являются ссылочными типами, а не примитивными."
+      }
+    },
+    {
+      category: "functions",
+      question: {
+        en: "What is the correct syntax for an Arrow Function?",
+        ka: "როგორია 'Arrow Function'-ის სწორი სინტაქსი?",
+        ru: "Каков правильный синтаксис стрелочной функции?"
+      },
+      options: {
+        en: ["function => {}", "() => {}", "=> function()", "func => {}"],
+        ka: ["function => {}", "() => {}", "=> function()", "func => {}"],
+        ru: ["function => {}", "() => {}", "=> function()", "func => {}"]
+      },
+      correctIndex: 1,
+      explanation: {
+        en: "Arrow functions provide a shorter syntax for writing functions.",
+        ka: "Arrow ფუნქციები გვთავაზობს ფუნქციის წერის უფრო მოკლე სინტაქსს.",
+        ru: "Стрелочные функции обеспечивают более краткий синтаксис для написания функций."
+      }
+    },
+    {
+      category: "loops",
+      question: {
+        en: "How do you break out of a loop in JavaScript?",
+        ka: "როგორ გამოვიდეთ ციკლიდან JavaScript-ში?",
+        ru: "Как прервать выполнение цикла в JavaScript?"
+      },
+      options: {
+        en: ["stop", "exit", "break", "return"],
+        ka: ["stop", "exit", "break", "return"],
+        ru: ["stop", "exit", "break", "return"]
+      },
+      correctIndex: 2,
+      explanation: {
+        en: "The 'break' keyword is used to terminate a loop immediately.",
+        ka: "'break' საკვანძო სიტყვა გამოიყენება ციკლის დაუყოვნებლივ შესაწყვეტად.",
+        ru: "Ключевое слово 'break' используется для немедленного прекращения цикла."
+      }
+    },
+    {
+      category: "loops",
+      question: {
+        en: "Which keyword skips the current iteration of a loop?",
+        ka: "რომელი საკვანძო სიტყვა გამოტოვებს ციკლის მიმდინარე იტერაციას?",
+        ru: "Какое ключевое слово пропускает текущую итерацию цикла?"
+      },
+      options: {
+        en: ["skip", "pass", "continue", "next"],
+        ka: ["skip", "pass", "continue", "next"],
+        ru: ["skip", "pass", "continue", "next"]
+      },
+      correctIndex: 2,
+      explanation: {
+        en: "The 'continue' statement breaks one iteration and continues with the next.",
+        ka: "'continue' ოპერატორი წყვეტს ერთ იტერაციას და აგრძელებს შემდეგით.",
+        ru: "Оператор 'continue' прерывает одну итерацию и переходит к следующей."
+      }
+    },
+    {
+      category: "arrays",
+      question: {
+        en: "What is the first index position in a JavaScript array?",
+        ka: "რა არის პირველი ინდექსის პოზიცია JavaScript მასივში?",
+        ru: "Какова позиция первого индекса в массиве JavaScript?"
+      },
+      options: {
+        en: ["1", "0", "-1", "any"],
+        ka: ["1", "0", "-1", "any"],
+        ru: ["1", "0", "-1", "any"]
+      },
+      correctIndex: 1,
+      explanation: {
+        en: "JavaScript arrays are zero-indexed, meaning the first element is at index 0.",
+        ka: "JavaScript მასივების ინდექსაცია იწყება ნულიდან.",
+        ru: "Индексация массивов в JavaScript начинается с нуля."
+      }
+    },
+    {
+      category: "objects",
+      question: {
+        en: "Which keyword refers to the object it belongs to in a method?",
+        ka: "რომელი საკვანძო სიტყვა მიუთითებს ობიექტზე, რომელსაც ის ეკუთვნის მეთოდის შიგნით?",
+        ru: "Какое ключевое слово ссылается на объект, которому оно принадлежит в методе?"
+      },
+      options: {
+        en: ["this", "self", "object", "parent"],
+        ka: ["this", "self", "object", "parent"],
+        ru: ["this", "self", "object", "parent"]
       },
       correctIndex: 0,
       explanation: {
-        en: "JSON.parse() parses a JSON string and constructs a JavaScript value or object.",
-        ka: "JSON.parse() აანალიზებს JSON სტრინგს და აკონსტრუირებს JavaScript მნიშვნელობას ან ობიექტს.",
-        ru: "JSON.parse() разбирает строку JSON и создает JavaScript значение или объект."
+        en: "The 'this' keyword refers to the current object context.",
+        ka: "'this' საკვანძო სიტყვა მიუთითებს მიმდინარე ობიექტის კონტექსტზე.",
+        ru: "Ключевое слово 'this' ссылается на контекст текущего объекта."
       }
     },
+    {
+      category: "promises",
+      question: {
+        en: "What are the three states of a JavaScript Promise?",
+        ka: "რა არის JavaScript Promise-ის სამი მდგომარეობა?",
+        ru: "Каковы три состояния JavaScript Promise?"
+      },
+      options: {
+        en: ["Pending, Fulfilled, Rejected", "Start, Process, End", "Wait, Success, Error", "Open, Close, Pending"],
+        ka: ["Pending, Fulfilled, Rejected", "Start, Process, End", "Wait, Success, Error", "Open, Close, Pending"],
+        ru: ["Pending, Fulfilled, Rejected", "Start, Process, End", "Wait, Success, Error", "Open, Close, Pending"]
+      },
+      correctIndex: 0,
+      explanation: {
+        en: "A Promise is always in one of these three states.",
+        ka: "პრომისი ყოველთვის არის სამიდან ერთ-ერთ მდგომარეობაში.",
+        ru: "Promise всегда находится в одном из этих трех состояний."
+      }
+    },
+    {
+      category: "promises",
+      question: {
+        en: "Which keyword waits for a Promise inside an async function?",
+        ka: "რომელი საკვანძო სიტყვა ელოდება პრომისის შესრულებას async ფუნქციის შიგნით?",
+        ru: "Какое ключевое слово ожидает выполнения Promise внутри async функции?"
+      },
+      options: {
+        en: ["wait", "yield", "await", "pause"],
+        ka: ["wait", "yield", "await", "pause"],
+        ru: ["wait", "yield", "await", "pause"]
+      },
+      correctIndex: 2,
+      explanation: {
+        en: "The 'await' keyword pauses the execution of an async function until the Promise is resolved.",
+        ka: "'await' აჩერებს async ფუნქციის შესრულებას პრომისის დასრულებამდე.",
+        ru: "Ключевое слово 'await' приостанавливает выполнение async функции до завершения Promise."
+      }
+    },
+    {
+      category: "events",
+      question: {
+        en: "How do you stop the default action of an event?",
+        ka: "როგორ ვაჩერებთ ივენთის სტანდარტულ ქმედებას?",
+        ru: "Как остановить стандартное действие события?"
+      },
+      options: {
+        en: ["event.stop()", "event.preventDefault()", "event.halt()", "event.block()"],
+        ka: ["event.stop()", "event.preventDefault()", "event.halt()", "event.block()"],
+        ru: ["event.stop()", "event.preventDefault()", "event.halt()", "event.block()"]
+      },
+      correctIndex: 1,
+      explanation: {
+        en: "preventDefault() cancels the event if it is cancelable.",
+        ka: "preventDefault() აჩერებს ივენთის დეფოლტ ქმედებას (მაგალითად ლინკზე გადასვლას).",
+        ru: "preventDefault() отменяет событие, если оно отменяемое."
+      }
+    },
+    {
+      category: "events",
+      question: {
+        en: "What is it called when an event travels from the target up to the root?",
+        ka: "რა ეწოდება პროცესს, როცა ივენთი ვრცელდება მიზნიდან ზემოთ root-ისკენ?",
+        ru: "Как называется процесс, когда событие распространяется от цели вверх к корню?"
+      },
+      options: {
+        en: ["Capturing", "Bubbling", "Floating", "Sinking"],
+        ka: ["Capturing", "Bubbling", "Floating", "Sinking"],
+        ru: ["Capturing", "Bubbling", "Floating", "Sinking"]
+      },
+      correctIndex: 1,
+      explanation: {
+        en: "Event bubbling means the event starts at the element and bubbles up to the window.",
+        ka: "Event bubbling ნიშნავს, რომ ივენთი იწყება ელემენტიდან და 'ამოდის' ზემოთ ფანჯარამდე.",
+        ru: "Всплытие событий означает, что событие начинается у элемента и всплывает до окна."
+      }
+    },
+    {
+      category: "dom",
+      question: {
+        en: "How can you change the text of an HTML element?",
+        ka: "როგორ შეგიძლიათ შეცვალოთ HTML ელემენტის ტექსტი?",
+        ru: "Как можно изменить текст HTML-элемента?"
+      },
+      options: {
+        en: ["innerText", "textContent", "Both of above", "value"],
+        ka: ["innerText", "textContent", "ორივე ზემოთ ჩამოთვლილი", "value"],
+        ru: ["innerText", "textContent", "Оба варианта выше", "value"]
+      },
+      correctIndex: 2,
+      explanation: {
+        en: "Both innerText and textContent can be used to modify text.",
+        ka: "ორივე მათგანი (innerText, textContent) გამოიყენება ტექსტის შესაცვლელად.",
+        ru: "И innerText, и textContent можно использовать для изменения текста."
+      }
+    },
+    {
+      category: "general",
+      question: {
+        en: "What is the result of '1' + 1 in JavaScript?",
+        ka: "რა არის '1' + 1-ის შედეგი JavaScript-ში?",
+        ru: "Каков результат '1' + 1 в JavaScript?"
+      },
+      options: {
+        en: ["2", "11", "NaN", "Error"],
+        ka: ["2", "11", "NaN", "Error"],
+        ru: ["2", "11", "NaN", "Error"]
+      },
+      correctIndex: 1,
+      explanation: {
+        en: "Adding a number to a string results in string concatenation.",
+        ka: "რიცხვის მიმატება სტრინგზე იწვევს მათ გადაბმას (კონკატენაციას).",
+        ru: "Прибавление числа к строке приводит к конкатенации строк."
+      }
+    },
+  ],
   ],
   advanced: [
     {
@@ -588,24 +951,139 @@ const defaultQuestions = {
       }
     },
     {
-      category: "general",
+      category: "functions",
       question: {
-        en: "What is a WeakMap in JavaScript?",
-        ka: "რა არის WeakMap JavaScript-ში?",
-        ru: "Что такое WeakMap в JavaScript?"
+        en: "What is a function passed as an argument to another function called?",
+        ka: "რა ეწოდება ფუნქციას, რომელიც არგუმენტად გადაეცემა სხვა ფუნქციას?",
+        ru: "Как называется функция, передаваемая в качестве аргумента другой функции?"
       },
       options: {
-        en: ["A Map where keys are weakly referenced and can be garbage collected", "A Map with limited size", "A read-only Map", "A Map that only stores strings"],
-        ka: ["Map, სადაც გასაღებები სუსტი მითითებით არის და შეიძლება გაიწმინდოს", "შეზღუდული ზომის Map", "მხოლოდ წაკითხვადი Map", "Map, რომელიც მხოლოდ სტრინგებს ინახავს"],
-        ru: ["Map со слабыми ссылками на ключи, доступными для сборки мусора", "Map с ограниченным размером", "Map только для чтения", "Map только для строк"]
+        en: ["Callback", "Inner function", "Method", "Constructor"],
+        ka: ["Callback", "Inner function", "Method", "Constructor"],
+        ru: ["Callback", "Inner function", "Method", "Constructor"]
       },
       correctIndex: 0,
       explanation: {
-        en: "WeakMap keys must be objects and are weakly referenced, allowing garbage collection when no other references exist.",
-        ka: "WeakMap-ის გასაღებები ობიექტები უნდა იყოს და სუსტად არის მითითებული, რაც garbage collection-ს საშუალებას აძლევს.",
-        ru: "Ключи WeakMap должны быть объектами и слабо связаны, что позволяет сборку мусора."
+        en: "A callback function is a function executed after another function has finished.",
+        ka: "Callback ფუნქცია არის ფუნქცია, რომელიც სრულდება მას შემდეგ, რაც სხვა ფუნქცია დაასრულებს მუშაობას.",
+        ru: "Колбэк-функция — это функция, которая выполняется после завершения другой функции."
       }
     },
+    {
+      category: "arrays",
+      question: {
+        en: "Which method creates a new array with all elements that pass a test?",
+        ka: "რომელი მეთოდი ქმნის ახალ მასივს იმ ელემენტებით, რომლებიც გადიან ტესტს?",
+        ru: "Какой метод создает новый массив со всеми элементами, прошедшими проверку?"
+      },
+      options: {
+        en: ["map()", "forEach()", "filter()", "reduce()"],
+        ka: ["map()", "forEach()", "filter()", "reduce()"],
+        ru: ["map()", "forEach()", "filter()", "reduce()"]
+      },
+      correctIndex: 2,
+      explanation: {
+        en: "The filter() method creates a new array with all elements that pass the criteria.",
+        ka: "filter() მეთოდი ქმნის ახალ მასივს მხოლოდ იმ ელემენტებისგან, რომლებიც აკმაყოფილებენ პირობას.",
+        ru: "Метод filter() создает новый массив со всеми элементами, подходящими под условие."
+      }
+    },
+    {
+      category: "objects",
+      question: {
+        en: "Which method is used to copy all enumerable properties from one object to another?",
+        ka: "რომელი მეთოდი გამოიყენება ერთი ობიექტიდან მეორეში ყველა თვისების გადასაკოპირებლად?",
+        ru: "Какой метод используется для копирования свойств из одного объекта в другой?"
+      },
+      options: {
+        en: ["Object.copy()", "Object.assign()", "Object.clone()", "Object.merge()"],
+        ka: ["Object.copy()", "Object.assign()", "Object.clone()", "Object.merge()"],
+        ru: ["Object.copy()", "Object.assign()", "Object.clone()", "Object.merge()"]
+      },
+      correctIndex: 1,
+      explanation: {
+        en: "Object.assign() copies properties from source objects to a target object.",
+        ka: "Object.assign() აკოპირებს თვისებებს წყარო ობიექტიდან სამიზნე ობიექტში.",
+        ru: "Object.assign() копирует свойства из исходных объектов в целевой объект."
+      }
+    },
+    {
+      category: "promises",
+      question: {
+        en: "Which method is used to handle Promise rejections?",
+        ka: "რომელი მეთოდი გამოიყენება პრომისის უარყოფის (rejection) დასამუშავებლად?",
+        ru: "Какой метод используется для обработки отклонений Promise?"
+      },
+      options: {
+        en: ["then()", "finally()", "catch()", "error()"],
+        ka: ["then()", "finally()", "catch()", "error()"],
+        ru: ["then()", "finally()", "catch()", "error()"]
+      },
+      correctIndex: 2,
+      explanation: {
+        en: "The .catch() method is used to handle errors or rejected promises.",
+        ka: ".catch() მეთოდი გამოიყენება შეცდომების ან უარყოფილი პრომისების დასამუშავებლად.",
+        ru: "Метод .catch() используется для обработки ошибок или отклоненных промисов."
+      }
+    },
+    {
+      category: "closures",
+      question: {
+        en: "What is a closure in JavaScript?",
+        ka: "რა არის Closure (ჩაკეტვა) JavaScript-ში?",
+        ru: "Что такое замыкание в JavaScript?"
+      },
+      options: {
+        en: ["A way to close a function", "A function with its lexical environment", "A private variable", "A type of error"],
+        ka: ["ფუნქციის დახურვის გზა", "ფუნქცია მის ლექსიკურ გარემოსთან ერთად", "პრივატული ცვლადი", "შეცდომის ტიპი"],
+        ru: ["Способ закрыть функцию", "Функция вместе со своим лексическим окружением", "Приватная переменная", "Тип ошибки"]
+      },
+      correctIndex: 1,
+      explanation: {
+        en: "A closure gives access to an outer function's scope from an inner function.",
+        ka: "Closure გაძლევთ წვდომას გარე ფუნქციის სკოუპზე შიდა ფუნქციიდან.",
+        ru: "Замыкание дает доступ к области видимости внешней функции из внутренней функции."
+      }
+    },
+    {
+      category: "closures",
+      question: {
+        en: "Why are closures useful for data privacy?",
+        ka: "რატომ არის Closure სასარგებლო მონაცემთა პრივატულობისთვის?",
+        ru: "Почему замыкания полезны для конфиденциальности данных?"
+      },
+      options: {
+        en: ["They hide variables from the global scope", "They encrypt data", "They delete variables", "They make code run faster"],
+        ka: ["ისინი მალავენ ცვლადებს გლობალური სკოუპიდან", "ისინი აკეთებენ მონაცემთა ენკრიპციას", "ისინი შლიან ცვლადებს", "ისინი კოდს უფრო სწრაფს ხდიან"],
+        ru: ["Они скрывают переменные из глобальной области видимости", "Они шифруют данные", "Они удаляют переменные", "Они ускоряют выполнение кода"]
+      },
+      correctIndex: 0,
+      explanation: {
+        en: "Closures allow creating private variables that cannot be accessed from outside.",
+        ka: "Closure-ები საშუალებას გვაძლევს შევქმნათ პრივატული ცვლადები, რომლებთან წვდომაც გარედან შეუძლებელია.",
+        ru: "Замыкания позволяют создавать приватные переменные, к которым нельзя получить доступ извне."
+      }
+    },
+    {
+      category: "closures",
+      question: {
+        en: "When is a closure created?",
+        ka: "როდის იქმნება Closure?",
+        ru: "Когда создается замыкание?"
+      },
+      options: {
+        en: ["When a function is called", "When a function is defined inside another function", "When the page loads", "Only in strict mode"],
+        ka: ["როცა ფუნქცია გამოიძახება", "როცა ფუნქცია განისაზღვრება სხვა ფუნქციის შიგნით", "გვერდის ჩატვირთვისას", "მხოლოდ strict mode-ში"],
+        ru: ["При вызове функции", "Когда функция определяется внутри другой функции", "При загрузке страницы", "Только в строгом режиме"]
+      },
+      correctIndex: 1,
+      explanation: {
+        en: "A closure is formed whenever a function is defined within another function's scope.",
+        ka: "Closure ფორმირდება ყოველთვის, როცა ფუნქცია განისაზღვრება სხვა ფუნქციის შიგნით.",
+        ru: "Замыкание формируется всякий раз, когда функция определяется в области видимости другой функции."
+      }
+    },
+  ],
   ]
 };
 
