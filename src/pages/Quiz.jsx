@@ -8,6 +8,7 @@ import QuizProgress from '@/components/quiz/QuizProgress';
 import { Button } from '@/components/ui/button';
 import { ArrowLeft, ArrowRight } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
+import ErrorBoundary from '@/components/common/ErrorBoundary';
 
 export default function Quiz() {
   const { t, lang } = useLanguage();
@@ -139,13 +140,16 @@ export default function Quiz() {
     );
   }
 
+  console.log("Quiz rendering", { currentIndex, questionsCount: questions.length, hasCurrent: !!currentQuestion });
+
   return (
     <div className="max-w-3xl mx-auto px-4 py-6 md:py-10">
-      <QuizProgress current={currentIndex} total={questions.length} timeLeft={timeLeft} />
+      <ErrorBoundary>
+        <QuizProgress current={currentIndex} total={questions.length} timeLeft={timeLeft} />
 
-      <AnimatePresence mode="wait">
-        <motion.div
-          key={currentIndex}
+        <AnimatePresence mode="wait">
+          <motion.div
+            key={currentIndex}
           initial={{ opacity: 0, x: 30 }}
           animate={{ opacity: 1, x: 0 }}
           exit={{ opacity: 0, x: -30 }}
@@ -189,6 +193,7 @@ export default function Quiz() {
           <ArrowRight className="w-4 h-4" />
         </Button>
       </div>
+      </ErrorBoundary>
     </div>
   );
 }

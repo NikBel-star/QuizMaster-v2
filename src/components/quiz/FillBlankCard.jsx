@@ -1,6 +1,6 @@
 import React, { useState, useCallback } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { CheckCircle, XCircle, Code2 } from 'lucide-react';
+import { CheckCircle, XCircle, Code2, Sparkles } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 
@@ -29,7 +29,7 @@ export default function FillBlankCard({ question, isAnswered, onSubmit, initialA
   const [filledBlanks, setFilledBlanks] = useState(initialAnswers);
   const [selectedBlank, setSelectedBlank] = useState(null);
 
-  const filledCount = Object.keys(filledBlanks).length;
+  const filledCount = Object.keys(filledBlanks || {}).length;
   const allFilled = filledCount === totalBlanks;
 
   const handleBlankClick = useCallback((idx) => {
