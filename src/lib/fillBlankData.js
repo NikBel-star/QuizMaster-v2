@@ -389,3 +389,18 @@ export async function getFillBlankQuestions(difficulty, count) {
   const shuffled = [...allQs].sort(() => Math.random() - 0.5);
   return shuffled.slice(0, count);
 }
+
+export function getBuiltInFillBlankQuestions(difficulty = 'all') {
+  const difficulties = ['beginner', 'intermediate', 'advanced'];
+  const selected = difficulty === 'all' ? difficulties : [difficulty];
+
+  return selected.flatMap((diff) =>
+    (fillBlankQuestions[diff] || []).map((q, idx) => ({
+      ...q,
+      id: q.id || `builtin-fb-${diff}-${idx}`,
+      difficulty: diff,
+      type: 'fill-blank',
+      isBuiltIn: true,
+    }))
+  );
+}

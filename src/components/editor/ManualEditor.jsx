@@ -1,6 +1,6 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useLanguage } from '@/lib/i18n.jsx';
-import { saveCustomQuestion, CATEGORIES } from '@/lib/quizData';
+import { saveCustomQuestion, CATEGORIES, getCategoryQuestionCounts } from '@/lib/quizData';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
@@ -21,6 +21,25 @@ const defaultForm = {
 export default function ManualEditor({ onSave }) {
   const { t } = useLanguage();
   const [form, setForm] = useState(defaultForm);
+  const [categoryCounts, setCategoryCounts] = useState(() =>
+    Object.fromEntries(CATEGORIES.map((c) => [c, 0]))
+  );
+
+  useEffect(() => {
+    let cancelled = false;
+
+    const loadCounts = async () => {
+      const counts = await getCategoryQuestionCounts(form.difficulty);
+      if (!cancelled) {
+        setCategoryCounts(counts);
+      }
+    };
+
+    loadCounts();
+    return () => {
+      cancelled = true;
+    };
+  }, [form.difficulty]);
 
   const handleOptionChange = (idx, value) => {
     const newOpts = [...form.options];
@@ -28,7 +47,7 @@ export default function ManualEditor({ onSave }) {
     setForm({ ...form, options: newOpts });
   };
 
-  const handleSubmit = () => {
+  const handleSubmit = async () => {
     if (!form.questionText || form.options.some((o) => !o)) {
       toast.error('Please fill all fields');
       return;
@@ -41,7 +60,8 @@ export default function ManualEditor({ onSave }) {
       category: form.category,
       explanation: form.explanation,
     };
-    saveCustomQuestion(question);
+    await saveCustomQuestion(question);
+    setCategoryCounts(await getCategoryQuestionCounts(form.difficulty));
     setForm(defaultForm);
     onSave?.();
     toast.success('Question saved!');
@@ -109,7 +129,9 @@ export default function ManualEditor({ onSave }) {
             </SelectTrigger>
             <SelectContent>
               {CATEGORIES.map((c) => (
-                <SelectItem key={c} value={c}>{t(c)}</SelectItem>
+                <SelectItem key={c} value={c} rightSlot={categoryCounts[c] ?? 0}>
+                  {t(c)}
+                </SelectItem>
               ))}
             </SelectContent>
           </Select>

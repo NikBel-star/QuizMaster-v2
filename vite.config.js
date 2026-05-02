@@ -11,6 +11,37 @@ export default defineConfig({
   plugins: [
     react(),
   ],
+  build: {
+    rollupOptions: {
+      output: {
+        manualChunks(id) {
+          if (!id.includes('node_modules')) return
+
+          if (id.includes('/react/') || id.includes('/react-dom/') || id.includes('/react-router-dom/')) {
+            return 'react-core'
+          }
+
+          if (id.includes('/@radix-ui/') || id.includes('/lucide-react/') || id.includes('/framer-motion/')) {
+            return 'ui-vendor'
+          }
+
+          if (id.includes('/recharts/') || id.includes('/react-markdown/') || id.includes('/react-quill/')) {
+            return 'content-vendor'
+          }
+
+          if (id.includes('/three/') || id.includes('/react-leaflet/')) {
+            return 'viz-vendor'
+          }
+
+          if (id.includes('/@stripe/')) {
+            return 'stripe-vendor'
+          }
+
+          return
+        },
+      },
+    },
+  },
   resolve: {
     alias: {
       "@": path.resolve(__dirname, "./src"),

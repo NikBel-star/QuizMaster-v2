@@ -81,7 +81,7 @@ const SelectLabel = React.forwardRef(({ className, ...props }, ref) => (
 ))
 SelectLabel.displayName = SelectPrimitive.Label.displayName
 
-const SelectItem = React.forwardRef(({ className, children, ...props }, ref) => (
+const SelectItem = React.forwardRef(({ className, children, rightSlot, ...props }, ref) => (
   <SelectPrimitive.Item
     ref={ref}
     className={cn(
@@ -89,12 +89,19 @@ const SelectItem = React.forwardRef(({ className, children, ...props }, ref) => 
       className
     )}
     {...props}>
+    <div className="flex w-full items-center gap-2 pr-2">
+      <SelectPrimitive.ItemText asChild>
+        <span className="truncate">{children}</span>
+      </SelectPrimitive.ItemText>
+      {rightSlot !== undefined && rightSlot !== null ? (
+        <span className="ml-auto text-xs text-muted-foreground tabular-nums">{rightSlot}</span>
+      ) : null}
+    </div>
     <span className="absolute right-2 flex h-3.5 w-3.5 items-center justify-center">
       <SelectPrimitive.ItemIndicator>
         <Check className="h-4 w-4" />
       </SelectPrimitive.ItemIndicator>
     </span>
-    <SelectPrimitive.ItemText>{children}</SelectPrimitive.ItemText>
   </SelectPrimitive.Item>
 ))
 SelectItem.displayName = SelectPrimitive.Item.displayName

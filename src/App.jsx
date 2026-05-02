@@ -1,3 +1,4 @@
+import { Suspense, lazy } from 'react'
 import { Toaster } from "@/components/ui/toaster"
 import { Toaster as SonnerToaster } from "sonner"
 import { QueryClientProvider } from '@tanstack/react-query'
@@ -6,12 +7,13 @@ import { BrowserRouter as Router, Route, Routes } from 'react-router-dom';
 import PageNotFound from './lib/PageNotFound';
 import { LanguageProvider } from '@/lib/i18n.jsx';
 import AppLayout from '@/components/layout/AppLayout';
-import Home from '@/pages/Home';
-import Quiz from '@/pages/Quiz';
-import Results from '@/pages/Results';
-import History from '@/pages/History';
-import Editor from '@/pages/Editor';
-import SettingsPage from '@/pages/SettingsPage';
+
+const Home = lazy(() => import('@/pages/Home'))
+const Quiz = lazy(() => import('@/pages/Quiz'))
+const Results = lazy(() => import('@/pages/Results'))
+const History = lazy(() => import('@/pages/History'))
+const Editor = lazy(() => import('@/pages/Editor'))
+const SettingsPage = lazy(() => import('@/pages/SettingsPage'))
 
 const MainApp = () => {
   return (
@@ -34,7 +36,9 @@ function App() {
     <QueryClientProvider client={queryClientInstance}>
       <LanguageProvider>
         <Router>
-          <MainApp />
+          <Suspense fallback={<div className="min-h-screen bg-background" />}>
+            <MainApp />
+          </Suspense>
         </Router>
         <Toaster />
         <SonnerToaster position="top-center" theme="dark" />

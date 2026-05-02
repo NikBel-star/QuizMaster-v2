@@ -9,6 +9,7 @@ export default function QuestionsList({ questions, onUpdate }) {
   const { t, lang } = useLanguage();
 
   const handleDelete = async (id, type) => {
+    if (!id) return;
     if (type === 'fill-blank') {
       await deleteCustomFillBlankQuestion(id);
     } else {
@@ -56,12 +57,14 @@ export default function QuestionsList({ questions, onUpdate }) {
                 key={q.id}
                 className="bg-secondary/50 border border-border/60 rounded-xl p-4 relative group"
               >
-                <button
-                  onClick={() => handleDelete(q.id, q.type)}
-                  className="absolute top-2 right-2 w-6 h-6 rounded-full bg-destructive/20 text-destructive flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity"
-                >
-                  <X className="w-3 h-3" />
-                </button>
+                {!q.isBuiltIn && (
+                  <button
+                    onClick={() => handleDelete(q.id, q.type)}
+                    className="absolute top-2 right-2 w-6 h-6 rounded-full bg-destructive/20 text-destructive flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity"
+                  >
+                    <X className="w-3 h-3" />
+                  </button>
+                )}
                 
                 <div className="flex items-center gap-2 mb-2">
                   {q.type === 'fill-blank' ? (
@@ -75,6 +78,9 @@ export default function QuestionsList({ questions, onUpdate }) {
                       <span className="text-[10px] font-bold text-primary/80 uppercase">Multiple Choice</span>
                     </>
                   )}
+                  <span className="ml-auto text-[10px] text-muted-foreground uppercase">
+                    {q.isBuiltIn ? 'Built-in' : 'Custom'}
+                  </span>
                 </div>
 
                 <p className="text-sm font-medium mb-3 pr-6 line-clamp-2">

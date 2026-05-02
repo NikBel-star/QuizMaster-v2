@@ -1,6 +1,6 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useLanguage } from '@/lib/i18n.jsx';
-import { saveCustomQuestionsFromJSON, CATEGORIES } from '@/lib/quizData';
+import { saveCustomQuestionsFromJSON, CATEGORIES, getCategoryQuestionCounts } from '@/lib/quizData';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
@@ -20,12 +20,31 @@ export default function JsonEditor({ onSave }) {
   const [copied, setCopied] = useState(false);
   const [selectedCategory, setSelectedCategory] = useState('variables');
   const [selectedDifficulty, setSelectedDifficulty] = useState('beginner');
+  const [categoryCounts, setCategoryCounts] = useState(() =>
+    Object.fromEntries(CATEGORIES.map((c) => [c, 0]))
+  );
+
+  useEffect(() => {
+    let cancelled = false;
+
+    const loadCounts = async () => {
+      const counts = await getCategoryQuestionCounts(selectedDifficulty);
+      if (!cancelled) {
+        setCategoryCounts(counts);
+      }
+    };
+
+    loadCounts();
+    return () => {
+      cancelled = true;
+    };
+  }, [selectedDifficulty]);
 
   const getDynamicExample = () => {
     return `[
   {
-    "category": "${selectedCategory}",
     "difficulty": "${selectedDifficulty}",
+    "category": "${selectedCategory}",
     "question": {
       "en": "Your question here...",
       "ka": "თქვენი შეკითხვა ქართულად...",
@@ -64,6 +83,7 @@ export default function JsonEditor({ onSave }) {
       
       try {
         await saveCustomQuestionsFromJSON(questions);
+        setCategoryCounts(await getCategoryQuestionCounts(selectedDifficulty));
         setJsonText('');
         onSave?.();
         toast.success(t('saveSuccess') || `${questions.length} question(s) saved successfully!`);
@@ -84,19 +104,6 @@ export default function JsonEditor({ onSave }) {
           </Label>
           
           <div className="flex items-center gap-2 flex-wrap">
-            <Select value={selectedCategory} onValueChange={setSelectedCategory}>
-              <SelectTrigger className="w-[140px] h-9 bg-secondary/50 border-border/40">
-                <SelectValue placeholder="Category" />
-              </SelectTrigger>
-              <SelectContent>
-                {CATEGORIES.map(cat => (
-                  <SelectItem key={cat} value={cat}>
-                    {cat.charAt(0).toUpperCase() + cat.slice(1)}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-
             <Select value={selectedDifficulty} onValueChange={setSelectedDifficulty}>
               <SelectTrigger className="w-[160px] h-9 bg-secondary/50 border-border/40">
                 <SelectValue placeholder="Difficulty" />
@@ -105,6 +112,19 @@ export default function JsonEditor({ onSave }) {
                 <SelectItem value="beginner">{t('beginner') || 'Beginner'}</SelectItem>
                 <SelectItem value="intermediate">{t('intermediate') || 'Intermediate'}</SelectItem>
                 <SelectItem value="advanced">{t('advanced') || 'Advanced'}</SelectItem>
+              </SelectContent>
+            </Select>
+
+            <Select value={selectedCategory} onValueChange={setSelectedCategory}>
+              <SelectTrigger className="w-[140px] h-9 bg-secondary/50 border-border/40">
+                <SelectValue placeholder="Category" />
+              </SelectTrigger>
+              <SelectContent>
+                {CATEGORIES.map(cat => (
+                  <SelectItem key={cat} value={cat} rightSlot={categoryCounts[cat] ?? 0}>
+                    {t(cat)}
+                  </SelectItem>
+                ))}
               </SelectContent>
             </Select>
 

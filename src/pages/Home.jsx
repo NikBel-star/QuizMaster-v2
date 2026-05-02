@@ -1,8 +1,8 @@
-import React, { useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useLanguage } from '@/lib/i18n.jsx';
-import { Crosshair, Sparkles, History, PenTool, Layers } from 'lucide-react';
-import { getQuestions, CATEGORIES } from '@/lib/quizData';
+import { Crosshair, Sparkles, History, PenTool } from 'lucide-react';
+import { CATEGORIES, getQuestionPoolCount } from '@/lib/quizData';
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Slider } from '@/components/ui/slider';
@@ -18,10 +18,44 @@ export default function Home() {
   const [numQuestions, setNumQuestions] = useState(10);
   const [timer, setTimer] = useState(30);
   const [allowExternal, setAllowExternal] = useState(false);
+  const [totalQuestions, setTotalQuestions] = useState(0);
 
+  useEffect(() => {
+    let cancelled = false;
 
+    const loadTotal = async () => {
+      const total = await getQuestionPoolCount(difficulty, category);
+      if (cancelled) return;
+
+      setTotalQuestions(total);
+      setNumQuestions((prev) => {
+        if (total <= 0) return 0;
+        if (prev <= 0) return Math.min(5, total);
+        return Math.min(prev, total);
+      });
+    };
+
+    loadTotal();
+    return () => {
+      cancelled = true;
+    };
+  }, [difficulty, category]);
+
+  const questionOptions = useMemo(() => {
+    if (totalQuestions <= 0) return [0];
+
+    const baseOptions = [5, 10, 15, 20].filter((n) => n <= totalQuestions);
+    if (baseOptions.length === 0) return [totalQuestions];
+    if (baseOptions[baseOptions.length - 1] !== totalQuestions) {
+      return [...baseOptions, totalQuestions];
+    }
+
+    return baseOptions;
+  }, [totalQuestions]);
 
   const handleStart = () => {
+    if (totalQuestions <= 0) return;
+
     const params = new URLSearchParams({
       difficulty,
       category,
@@ -83,22 +117,34 @@ export default function Home() {
                   ))}
                 </SelectContent>
               </Select>
+              <p className="text-xs text-muted-foreground">
+                {t('availableQuestions')}: <span className="font-medium text-foreground">{totalQuestions}</span>
+              </p>
             </div>
 
             <div className="space-y-2">
               <Label className="text-sm font-medium">{t('numQuestions')}</Label>
-              <Select value={String(numQuestions)} onValueChange={(v) => setNumQuestions(Number(v))}>
+              <Select
+                value={String(numQuestions)}
+                onValueChange={(v) => setNumQuestions(Number(v))}
+                disabled={totalQuestions <= 0}
+              >
                 <SelectTrigger className="bg-secondary border-border/60 h-11">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  {[5, 10, 15, 20].map((n) => (
+                  {questionOptions.map((n) => (
                     <SelectItem key={n} value={String(n)}>
-                      {n} {t('questions')}
+                      {n <= 0 ? t('noQuestions') : `${n} ${t('questions')}`}
                     </SelectItem>
                   ))}
                 </SelectContent>
               </Select>
+              {totalQuestions > 0 && (
+                <p className="text-xs text-muted-foreground">
+                  {t('maxQuestions')}: <span className="font-medium text-foreground">{totalQuestions}</span>
+                </p>
+              )}
             </div>
 
             <div className="space-y-3">
@@ -123,6 +169,7 @@ export default function Home() {
           <div className="flex flex-col sm:flex-row gap-3 mt-8">
             <Button
               onClick={handleStart}
+              disabled={totalQuestions <= 0}
               className="flex-1 h-11 bg-primary hover:bg-primary/90 text-primary-foreground font-semibold gap-2"
             >
               <Sparkles className="w-4 h-4" />

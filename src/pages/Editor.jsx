@@ -1,7 +1,7 @@
 import React, { useState, useCallback, useEffect } from 'react';
 import { useLanguage } from '@/lib/i18n.jsx';
-import { getCustomQuestions, CATEGORIES } from '@/lib/quizData';
-import { getCustomFillBlankQuestions } from '@/lib/fillBlankData';
+import { getCustomQuestions, CATEGORIES, getBuiltInMcqQuestions } from '@/lib/quizData';
+import { getBuiltInFillBlankQuestions, getCustomFillBlankQuestions } from '@/lib/fillBlankData';
 import ManualEditor from '@/components/editor/ManualEditor';
 import JsonEditor from '@/components/editor/JsonEditor';
 import FillBlankJsonEditor from '@/components/editor/FillBlankJsonEditor';
@@ -12,13 +12,19 @@ import { motion } from 'framer-motion';
 
 export default function Editor() {
   const { t } = useLanguage();
-  const [customQuestions, setCustomQuestions] = useState([]);
+  const [questions, setQuestions] = useState([]);
+  const [filterDifficulty, setFilterDifficulty] = useState('all');
   const [filterCategory, setFilterCategory] = useState('all');
 
   const refresh = useCallback(async () => {
     const mcq = await getCustomQuestions();
     const fb = await getCustomFillBlankQuestions();
-    setCustomQuestions([
+    const builtInMcq = getBuiltInMcqQuestions('all');
+    const builtInFb = getBuiltInFillBlankQuestions('all');
+
+    setQuestions([
+      ...builtInMcq,
+      ...builtInFb,
       ...mcq.map(q => ({ ...q, type: 'mcq' })),
       ...fb.map(q => ({ ...q, type: 'fill-blank' }))
     ]);
@@ -28,9 +34,11 @@ export default function Editor() {
     refresh();
   }, [refresh]);
 
-  const filtered = filterCategory === 'all'
-    ? customQuestions
-    : customQuestions.filter((q) => q.category === filterCategory);
+  const filtered = questions.filter((q) => {
+    const byDifficulty = filterDifficulty === 'all' || q.difficulty === filterDifficulty;
+    const byCategory = filterCategory === 'all' || q.category === filterCategory;
+    return byDifficulty && byCategory;
+  });
 
   return (
     <div className="max-w-4xl mx-auto px-4 py-8">
@@ -79,21 +87,35 @@ export default function Editor() {
           </Tabs>
         </div>
 
-        {customQuestions.length > 0 && (
+        {questions.length > 0 && (
           <div>
             <div className="flex items-center justify-between mb-4">
-              <h2 className="text-lg font-bold">{t('customQuestions')}</h2>
-              <Select value={filterCategory} onValueChange={setFilterCategory}>
-                <SelectTrigger className="w-40 bg-secondary border-border/60">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">{t('allCategories')}</SelectItem>
-                  {CATEGORIES.map((c) => (
-                    <SelectItem key={c} value={c}>{t(c)}</SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+              <h2 className="text-lg font-bold">{t('allQuestions')}</h2>
+              <div className="flex items-center gap-2">
+                <Select value={filterDifficulty} onValueChange={setFilterDifficulty}>
+                  <SelectTrigger className="w-40 bg-secondary border-border/60">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">{t('allDifficulties')}</SelectItem>
+                    <SelectItem value="beginner">{t('beginner')}</SelectItem>
+                    <SelectItem value="intermediate">{t('intermediate')}</SelectItem>
+                    <SelectItem value="advanced">{t('advanced')}</SelectItem>
+                  </SelectContent>
+                </Select>
+
+                <Select value={filterCategory} onValueChange={setFilterCategory}>
+                  <SelectTrigger className="w-40 bg-secondary border-border/60">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">{t('allCategories')}</SelectItem>
+                    {CATEGORIES.map((c) => (
+                      <SelectItem key={c} value={c}>{t(c)}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
             </div>
 
             <QuestionsList questions={filtered} onUpdate={refresh} />

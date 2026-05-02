@@ -1104,6 +1104,57 @@ export async function getQuestions(difficulty, count, category = 'all') {
   return shuffled.slice(0, count);
 }
 
+export async function getQuestionPoolCount(difficulty, category = 'all') {
+  const customQs = await getCustomQuestions();
+  const fillBlankQs = await getFillBlankQuestions(difficulty, Number.MAX_SAFE_INTEGER);
+
+  let defaultQs = defaultQuestions[difficulty] || [];
+  let customMcq = customQs.filter((q) => q.difficulty === difficulty);
+  let fillBlankProcessed = fillBlankQs;
+
+  if (category !== 'all') {
+    defaultQs = defaultQs.filter((q) => q.category === category);
+    customMcq = customMcq.filter((q) => q.category === category);
+    fillBlankProcessed = fillBlankProcessed.filter((q) => q.category === category);
+  }
+
+  return defaultQs.length + customMcq.length + fillBlankProcessed.length;
+}
+
+export function getBuiltInMcqQuestions(difficulty = 'all') {
+  const difficulties = ['beginner', 'intermediate', 'advanced'];
+  const selected = difficulty === 'all' ? difficulties : [difficulty];
+
+  return selected.flatMap((diff) =>
+    (defaultQuestions[diff] || []).map((q, idx) => ({
+      ...q,
+      id: `builtin-mcq-${diff}-${idx}`,
+      difficulty: diff,
+      type: 'mcq',
+      isBuiltIn: true,
+    }))
+  );
+}
+
+export async function getCategoryQuestionCounts(difficulty) {
+  const counts = Object.fromEntries(CATEGORIES.map((category) => [category, 0]));
+  const customQs = await getCustomQuestions();
+  const fillBlankQs = await getFillBlankQuestions(difficulty, Number.MAX_SAFE_INTEGER);
+  const defaultQs = defaultQuestions[difficulty] || [];
+  const customMcq = customQs.filter((q) => q.difficulty === difficulty);
+
+  const increment = (category) => {
+    if (!category) return;
+    counts[category] = (counts[category] || 0) + 1;
+  };
+
+  defaultQs.forEach((q) => increment(q.category));
+  customMcq.forEach((q) => increment(q.category));
+  fillBlankQs.forEach((q) => increment(q.category));
+
+  return counts;
+}
+
 export async function getCustomQuestions() {
   try {
     const res = await fetch('/api/questions');

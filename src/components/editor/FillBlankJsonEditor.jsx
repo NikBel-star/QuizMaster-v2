@@ -2,7 +2,6 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Save, Trash2, Copy, Check, AlertCircle, Code2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { cn } from '@/lib/utils';
 import {
   saveCustomFillBlankQuestion,
   getCustomFillBlankQuestions,
@@ -15,7 +14,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { CATEGORIES } from '@/lib/quizData';
+import { CATEGORIES, getCategoryQuestionCounts } from '@/lib/quizData';
 import { useLanguage } from '@/lib/i18n.jsx';
 
 export default function FillBlankJsonEditor({ onSave }) {
@@ -27,13 +26,16 @@ export default function FillBlankJsonEditor({ onSave }) {
   const [customQs, setCustomQs] = useState([]);
   const [selectedCategory, setSelectedCategory] = useState('objects');
   const [selectedDifficulty, setSelectedDifficulty] = useState('beginner');
+  const [categoryCounts, setCategoryCounts] = useState(() =>
+    Object.fromEntries(CATEGORIES.map((c) => [c, 0]))
+  );
 
   const getDynamicExample = () => {
     return JSON.stringify(
       [
         {
-          category: selectedCategory,
           difficulty: selectedDifficulty,
+          category: selectedCategory,
           codeSnippet: selectedCategory === 'objects' 
             ? "const car = { brand: 'Toyota', year: 2020 };"
             : "let x = 10; x = x + 5;",
@@ -67,6 +69,22 @@ export default function FillBlankJsonEditor({ onSave }) {
   }, []);
 
   useEffect(() => { refresh(); }, [refresh]);
+
+  useEffect(() => {
+    let cancelled = false;
+
+    const loadCounts = async () => {
+      const counts = await getCategoryQuestionCounts(selectedDifficulty);
+      if (!cancelled) {
+        setCategoryCounts(counts);
+      }
+    };
+
+    loadCounts();
+    return () => {
+      cancelled = true;
+    };
+  }, [selectedDifficulty]);
 
   const validate = (parsed) => {
     const required = ['template', 'answers', 'wordBank', 'instruction'];
@@ -112,6 +130,7 @@ export default function FillBlankJsonEditor({ onSave }) {
     setSuccess(`${parsed.length} question(s) saved successfully!`);
     setJson('');
     refresh();
+    setCategoryCounts(await getCategoryQuestionCounts(selectedDifficulty));
     onSave?.();
   };
 
@@ -136,19 +155,6 @@ export default function FillBlankJsonEditor({ onSave }) {
         </div>
         
         <div className="flex items-center gap-2 flex-wrap">
-          <Select value={selectedCategory} onValueChange={setSelectedCategory}>
-            <SelectTrigger className="w-[130px] h-9 bg-secondary/50 border-violet-500/20 text-xs">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {CATEGORIES.map(cat => (
-                <SelectItem key={cat} value={cat} className="text-xs">
-                  {cat.charAt(0).toUpperCase() + cat.slice(1)}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-
           <Select value={selectedDifficulty} onValueChange={setSelectedDifficulty}>
             <SelectTrigger className="w-[150px] h-9 bg-secondary/50 border-violet-500/20 text-xs">
               <SelectValue />
@@ -157,6 +163,19 @@ export default function FillBlankJsonEditor({ onSave }) {
               <SelectItem value="beginner" className="text-xs">{t('beginner')}</SelectItem>
               <SelectItem value="intermediate" className="text-xs">{t('intermediate')}</SelectItem>
               <SelectItem value="advanced" className="text-xs">{t('advanced')}</SelectItem>
+            </SelectContent>
+          </Select>
+
+          <Select value={selectedCategory} onValueChange={setSelectedCategory}>
+            <SelectTrigger className="w-[130px] h-9 bg-secondary/50 border-violet-500/20 text-xs">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {CATEGORIES.map(cat => (
+                <SelectItem key={cat} value={cat} className="text-xs" rightSlot={categoryCounts[cat] ?? 0}>
+                  {t(cat)}
+                </SelectItem>
+              ))}
             </SelectContent>
           </Select>
 
