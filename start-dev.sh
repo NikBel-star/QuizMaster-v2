@@ -11,5 +11,5 @@ echo $! > .dev.pid
 
 echo "Dev environment started in the background."
 echo "Frontend: http://localhost:5173"
-echo "Backend: http://localhost:3000"
+echo "Backend: http://localhost:3001"
 echo "PID saved in .dev.pid. Use ./stop-dev.sh to stop."

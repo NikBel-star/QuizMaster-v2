@@ -2,7 +2,6 @@ import React, { useState, useCallback, useEffect, useMemo } from 'react';
 import { useLanguage } from '@/lib/i18n.jsx';
 import { getCustomQuestions, CATEGORIES, getBuiltInMcqQuestions } from '@/lib/quizData';
 import { getBuiltInFillBlankQuestions, getCustomFillBlankQuestions } from '@/lib/fillBlankData';
-import ManualEditor from '@/components/editor/ManualEditor';
 import JsonEditor from '@/components/editor/JsonEditor';
 import FillBlankJsonEditor from '@/components/editor/FillBlankJsonEditor';
 import QuestionsList from '@/components/editor/QuestionsList';
@@ -68,15 +67,9 @@ export default function Editor() {
         <div className="bg-card border border-border/60 rounded-2xl p-5 md:p-8 shadow-xl mb-8">
           <h1 className="text-2xl font-bold mb-6">{t('quizEditor')}</h1>
 
-          <Tabs defaultValue="manual" className="w-full">
+          <Tabs defaultValue="json" className="w-full">
             <div className="flex items-center justify-center mb-8">
-              <TabsList className="bg-[#11111d]/50 border border-white/5 p-1 rounded-2xl h-12 w-full max-w-md">
-                <TabsTrigger 
-                  value="manual" 
-                  className="flex-1 rounded-xl data-[state=active]:bg-[#1a1a2e] data-[state=active]:text-white transition-all duration-300"
-                >
-                  {t('manual')}
-                </TabsTrigger>
+              <TabsList className="bg-[#11111d]/50 border border-white/5 p-1 rounded-2xl h-12 w-full max-w-sm">
                 <TabsTrigger 
                   value="json" 
                   className="flex-1 rounded-xl data-[state=active]:bg-[#1a1a2e] data-[state=active]:text-white transition-all duration-300"
@@ -91,10 +84,6 @@ export default function Editor() {
                 </TabsTrigger>
               </TabsList>
             </div>
-
-            <TabsContent value="manual">
-              <ManualEditor onSave={refresh} />
-            </TabsContent>
 
             <TabsContent value="json">
               <JsonEditor onSave={refresh} />

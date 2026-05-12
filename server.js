@@ -49,6 +49,7 @@ async function initializeDB() {
     CREATE TABLE IF NOT EXISTS quiz_history (
       id TEXT PRIMARY KEY,
       score INTEGER,
+      correct INTEGER,
       total INTEGER,
       date TEXT,
       difficulty TEXT,
@@ -174,11 +175,12 @@ app.post('/api/history', async (req, res) => {
   try {
     const h = req.body;
     await db.run(
-      `INSERT INTO quiz_history (id, score, total, date, difficulty, category)
-       VALUES (?, ?, ?, ?, ?, ?)`,
+      `INSERT INTO quiz_history (id, score, correct, total, date, difficulty, category)
+       VALUES (?, ?, ?, ?, ?, ?, ?)`,
       [
         h.id || String(Date.now()),
         h.score,
+        h.correct,
         h.total,
         h.date || new Date().toISOString(),
         h.difficulty,

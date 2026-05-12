@@ -54,7 +54,14 @@ export default function History() {
                   }`} />
                 </div>
                 <div>
-                  <p className="font-semibold text-sm">{getDiffLabel(item.difficulty)}</p>
+                  <div className="flex items-center gap-2">
+                    <p className="font-semibold text-sm">{getDiffLabel(item.difficulty)}</p>
+                    {item.category && item.category !== 'all' && (
+                      <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-primary/10 text-primary border border-primary/20 uppercase tracking-wider font-medium">
+                        {t(item.category)}
+                      </span>
+                    )}
+                  </div>
                   <div className="flex items-center gap-2 text-xs text-muted-foreground">
                     <Calendar className="w-3 h-3" />
                     {format(new Date(item.date), 'MMM d, yyyy HH:mm')}
@@ -63,7 +70,11 @@ export default function History() {
               </div>
               <div className="text-right">
                 <p className="text-lg font-bold">{item.score}%</p>
-                <p className="text-xs text-muted-foreground">{item.correct}/{item.total}</p>
+                <p className="text-xs text-muted-foreground">
+                  {item.correct !== undefined && item.correct !== null 
+                    ? item.correct 
+                    : Math.round((item.score * item.total) / 100)}/{item.total}
+                </p>
               </div>
             </motion.div>
           ))}
