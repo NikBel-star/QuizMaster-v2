@@ -1,3 +1,36 @@
+import { getActiveQuizNodeSlug, normalizeQuizNodeSlug } from './quizNodes.js';
+
+const CUSTOM_FILL_BLANK_STORAGE_KEY = 'quiz_custom_fill_blank_v1';
+
+const isBrowser = () => typeof window !== 'undefined' && typeof window.localStorage !== 'undefined';
+
+const readLocalCustomFillBlankQuestions = () => {
+  if (!isBrowser()) return [];
+  try {
+    const raw = window.localStorage.getItem(CUSTOM_FILL_BLANK_STORAGE_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+};
+
+const writeLocalCustomFillBlankQuestions = (questions) => {
+  if (!isBrowser()) return questions;
+  window.localStorage.setItem(CUSTOM_FILL_BLANK_STORAGE_KEY, JSON.stringify(questions));
+  return questions;
+};
+
+const mergeById = (items) => {
+  const byId = new Map();
+  for (const item of items) {
+    if (!item?.id) continue;
+    byId.set(String(item.id), item);
+  }
+  return Array.from(byId.values());
+};
+
 export const fillBlankQuestions = {
   beginner: [
     {
@@ -349,30 +382,66 @@ export const fillBlankQuestions = {
   ],
 };
 
-export async function getCustomFillBlankQuestions() {
+const resolveNodeSlug = (nodeSlug) => normalizeQuizNodeSlug(nodeSlug || getActiveQuizNodeSlug());
+
+const matchesDifficulty = (q, difficulty) => difficulty === 'all' || q.difficulty === difficulty;
+
+export async function getCustomFillBlankQuestions(nodeSlug = getActiveQuizNodeSlug()) {
+  const resolvedNode = resolveNodeSlug(nodeSlug);
+  const local = readLocalCustomFillBlankQuestions().filter((item) => normalizeQuizNodeSlug(item.nodeSlug || item.node_slug || resolvedNode) === resolvedNode);
   try {
-    const res = await fetch('/api/fill-blank-questions');
+    const res = await fetch(`/api/fill-blank-questions?nodeSlug=${encodeURIComponent(resolvedNode)}&source=custom`);
+    if (res.ok) {
+      const remote = await res.json();
+      return mergeById([...local, ...remote]).filter((item) => normalizeQuizNodeSlug(item.nodeSlug || item.node_slug || resolvedNode) === resolvedNode);
+    }
+  } catch (e) {
+    console.error(e);
+  }
+  return local;
+}
+
+export async function getBuiltInFillBlankQuestions(nodeSlug = getActiveQuizNodeSlug()) {
+  try {
+    const res = await fetch(`/api/fill-blank-questions?nodeSlug=${encodeURIComponent(resolveNodeSlug(nodeSlug))}&source=builtin`);
     if (!res.ok) return [];
-    return await res.json();
+    const questions = await res.json();
+    return questions.map((q) => ({ ...q, type: 'fill-blank', isBuiltIn: true }));
   } catch (e) {
     console.error(e);
     return [];
   }
 }
 
-export async function saveCustomFillBlankQuestion(question) {
+export async function saveCustomFillBlankQuestion(question, nodeSlug = getActiveQuizNodeSlug()) {
+  const resolvedNode = resolveNodeSlug(nodeSlug);
+  const payload = { ...question, nodeSlug: resolvedNode, source: 'custom' };
+  const local = readLocalCustomFillBlankQuestions().filter((item) => String(item.id) !== String(payload.id));
+  writeLocalCustomFillBlankQuestions([...local, payload]);
+
   try {
-    await fetch('/api/fill-blank-questions', {
+    const res = await fetch('/api/fill-blank-questions', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(question),
+      body: JSON.stringify(payload),
     });
+
+    if (res.ok) {
+      const saved = await res.json().catch(() => payload);
+      const synced = mergeById([
+        ...readLocalCustomFillBlankQuestions().filter((item) => String(item.id) !== String(saved.id)),
+        { ...payload, ...saved, nodeSlug: resolvedNode },
+      ]);
+      writeLocalCustomFillBlankQuestions(synced);
+    }
   } catch (e) {
     console.error('Failed to save fill-blank question', e);
   }
 }
 
 export async function deleteCustomFillBlankQuestion(id) {
+  const next = readLocalCustomFillBlankQuestions().filter((item) => String(item.id) !== String(id));
+  writeLocalCustomFillBlankQuestions(next);
   try {
     await fetch(`/api/fill-blank-questions/${id}`, { method: 'DELETE' });
   } catch (e) {
@@ -380,27 +449,17 @@ export async function deleteCustomFillBlankQuestion(id) {
   }
 }
 
-export async function getFillBlankQuestions(difficulty, count) {
-  const customQs = await getCustomFillBlankQuestions();
-  const builtIn = fillBlankQuestions[difficulty] || [];
-  const custom = customQs.filter((q) => q.difficulty === difficulty);
+export async function getFillBlankQuestions(difficulty, count, nodeSlug = getActiveQuizNodeSlug()) {
+  const [customQs, builtInQs] = await Promise.all([
+    getCustomFillBlankQuestions(nodeSlug),
+    getBuiltInFillBlankQuestions(nodeSlug),
+  ]);
 
-  const allQs = [...builtIn, ...custom];
+  const allQs = [
+    ...customQs.filter((q) => matchesDifficulty(q, difficulty)).map((q) => ({ ...q, type: 'fill-blank' })),
+    ...builtInQs.filter((q) => matchesDifficulty(q, difficulty)),
+  ];
+
   const shuffled = [...allQs].sort(() => Math.random() - 0.5);
   return shuffled.slice(0, count);
-}
-
-export function getBuiltInFillBlankQuestions(difficulty = 'all') {
-  const difficulties = ['beginner', 'intermediate', 'advanced'];
-  const selected = difficulty === 'all' ? difficulties : [difficulty];
-
-  return selected.flatMap((diff) =>
-    (fillBlankQuestions[diff] || []).map((q, idx) => ({
-      ...q,
-      id: q.id || `builtin-fb-${diff}-${idx}`,
-      difficulty: diff,
-      type: 'fill-blank',
-      isBuiltIn: true,
-    }))
-  );
 }

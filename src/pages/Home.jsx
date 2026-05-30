@@ -2,7 +2,9 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useLanguage } from '@/lib/i18n.jsx';
 import { Crosshair, Sparkles, History, PenTool } from 'lucide-react';
-import { CATEGORIES, getCategoryQuestionCounts, getQuestionPoolCount } from '@/lib/quizData';
+import { getCategoryQuestionCounts, getQuestionPoolCount } from '@/lib/quizData';
+import { ensureQuizNodeDefaults, getActiveQuizNodeSlug, setActiveQuizNodeSlug } from '@/lib/quizNodes';
+import { getCategories } from '@/lib/quizCategories';
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Slider } from '@/components/ui/slider';
@@ -20,8 +22,11 @@ export default function Home() {
   const [allowExternal, setAllowExternal] = useState(false);
   const [totalQuestions, setTotalQuestions] = useState(0);
   const [categoryCounts, setCategoryCounts] = useState(() =>
-    Object.fromEntries(CATEGORIES.map((c) => [c, 0]))
+    Object.fromEntries([])
   );
+  const [categories, setCategories] = useState([]);
+  const [nodes, setNodes] = useState([]);
+  const [activeNodeSlug, setActiveNodeSlugState] = useState('javascript');
 
   const totalByDifficulty = useMemo(
     () => Object.values(categoryCounts).reduce((sum, n) => sum + n, 0),
@@ -29,10 +34,30 @@ export default function Home() {
   );
 
   useEffect(() => {
+    const initialized = ensureQuizNodeDefaults();
+    setNodes(initialized);
+    setActiveNodeSlugState(getActiveQuizNodeSlug());
+  }, []);
+
+  useEffect(() => {
+    let cancelled = false;
+    const loadCategories = async () => {
+      const list = await getCategories(activeNodeSlug);
+      if (cancelled) return;
+      setCategories(list);
+      if (category !== 'all' && !list.some((cat) => cat.slug === category)) {
+        setCategory('all');
+      }
+    };
+    loadCategories();
+    return () => { cancelled = true; };
+  }, [activeNodeSlug, category]);
+
+  useEffect(() => {
     let cancelled = false;
 
     const loadCounts = async () => {
-      const counts = await getCategoryQuestionCounts(difficulty);
+      const counts = await getCategoryQuestionCounts(difficulty, activeNodeSlug);
       if (!cancelled) {
         setCategoryCounts(counts);
       }
@@ -42,13 +67,13 @@ export default function Home() {
     return () => {
       cancelled = true;
     };
-  }, [difficulty]);
+  }, [difficulty, activeNodeSlug]);
 
   useEffect(() => {
     let cancelled = false;
 
     const loadTotal = async () => {
-      const total = await getQuestionPoolCount(difficulty, category);
+      const total = await getQuestionPoolCount(difficulty, category, activeNodeSlug);
       if (cancelled) return;
 
       setTotalQuestions(total);
@@ -63,7 +88,7 @@ export default function Home() {
     return () => {
       cancelled = true;
     };
-  }, [difficulty, category]);
+  }, [difficulty, category, activeNodeSlug]);
 
   const questionOptions = useMemo(() => {
     if (totalQuestions <= 0) return [0];
@@ -80,12 +105,14 @@ export default function Home() {
   const handleStart = () => {
     if (totalQuestions <= 0) return;
 
+    const resolvedNode = setActiveQuizNodeSlug(activeNodeSlug);
     const params = new URLSearchParams({
       difficulty,
       category,
       count: numQuestions,
       timer,
       external: allowExternal,
+      node: resolvedNode,
     });
     navigate(`/quiz?${params.toString()}`);
   };
@@ -113,6 +140,28 @@ export default function Home() {
 
           <div className="space-y-6">
             <div className="space-y-2">
+              <Label className="text-sm font-medium">Node slug</Label>
+              <Select
+                value={activeNodeSlug}
+                onValueChange={(value) => {
+                  setActiveNodeSlugState(value);
+                  setActiveQuizNodeSlug(value);
+                }}
+              >
+                <SelectTrigger className="bg-secondary border-border/60 h-11">
+                  <SelectValue placeholder="Select node" />
+                </SelectTrigger>
+                <SelectContent>
+                  {nodes.map((node) => (
+                    <SelectItem key={node.slug} value={node.slug}>
+                      {node.label} ({node.slug})
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+
+            <div className="space-y-2">
               <Label className="text-sm font-medium">{t('difficulty')}</Label>
               <Select value={difficulty} onValueChange={setDifficulty}>
                 <SelectTrigger className="bg-secondary border-border/60 h-11">
@@ -136,9 +185,9 @@ export default function Home() {
                   <SelectItem value="all" rightSlot={totalByDifficulty}>
                     {t('allCategories')}
                   </SelectItem>
-                  {CATEGORIES.map((cat) => (
-                    <SelectItem key={cat} value={cat} rightSlot={categoryCounts[cat] ?? 0}>
-                      {t(cat)}
+                  {categories.map((cat) => (
+                    <SelectItem key={cat.slug} value={cat.slug} rightSlot={categoryCounts[cat.slug] ?? 0}>
+                      {t(cat.slug) || cat.label}
                     </SelectItem>
                   ))}
                 </SelectContent>

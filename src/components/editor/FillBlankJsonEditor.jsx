@@ -14,10 +14,11 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { CATEGORIES, getCategoryQuestionCounts } from '@/lib/quizData';
+import { getCategoryQuestionCounts } from '@/lib/quizData';
 import { useLanguage } from '@/lib/i18n.jsx';
+import { getCategories } from '@/lib/quizCategories';
 
-export default function FillBlankJsonEditor({ onSave }) {
+export default function FillBlankJsonEditor({ onSave, nodeSlug }) {
   const { t } = useLanguage();
   const [json, setJson] = useState('');
   const [error, setError] = useState('');
@@ -26,14 +27,30 @@ export default function FillBlankJsonEditor({ onSave }) {
   const [customQs, setCustomQs] = useState([]);
   const [selectedCategory, setSelectedCategory] = useState('objects');
   const [selectedDifficulty, setSelectedDifficulty] = useState('beginner');
-  const [categoryCounts, setCategoryCounts] = useState(() =>
-    Object.fromEntries(CATEGORIES.map((c) => [c, 0]))
-  );
+  const [categories, setCategories] = useState([]);
+  const [categoryCounts, setCategoryCounts] = useState({});
+
+  useEffect(() => {
+    let cancelled = false;
+    const loadCategories = async () => {
+      const list = await getCategories(nodeSlug);
+      if (cancelled) return;
+      setCategories(list);
+      if (list.length > 0 && !list.some((cat) => cat.slug === selectedCategory)) {
+        setSelectedCategory(list[0].slug);
+      }
+    };
+    loadCategories();
+    return () => {
+      cancelled = true;
+    };
+  }, [nodeSlug, selectedCategory]);
 
   const getDynamicExample = () => {
     return JSON.stringify(
       [
         {
+          nodeSlug: nodeSlug || 'javascript',
           difficulty: selectedDifficulty,
           category: selectedCategory,
           codeSnippet: selectedCategory === 'objects' 
@@ -64,9 +81,9 @@ export default function FillBlankJsonEditor({ onSave }) {
   };
 
   const refresh = useCallback(async () => {
-    const data = await getCustomFillBlankQuestions();
+    const data = await getCustomFillBlankQuestions(nodeSlug);
     setCustomQs(data);
-  }, []);
+  }, [nodeSlug]);
 
   useEffect(() => { refresh(); }, [refresh]);
 
@@ -74,7 +91,7 @@ export default function FillBlankJsonEditor({ onSave }) {
     let cancelled = false;
 
     const loadCounts = async () => {
-      const counts = await getCategoryQuestionCounts(selectedDifficulty);
+      const counts = await getCategoryQuestionCounts(selectedDifficulty, nodeSlug);
       if (!cancelled) {
         setCategoryCounts(counts);
       }
@@ -84,7 +101,7 @@ export default function FillBlankJsonEditor({ onSave }) {
     return () => {
       cancelled = true;
     };
-  }, [selectedDifficulty]);
+  }, [selectedDifficulty, nodeSlug]);
 
   const validate = (parsed) => {
     const required = ['template', 'answers', 'wordBank', 'instruction'];
@@ -125,12 +142,12 @@ export default function FillBlankJsonEditor({ onSave }) {
       await saveCustomFillBlankQuestion({
         ...q,
         id: q.id || String(Date.now() + Math.random()),
-      });
+      }, nodeSlug);
     }
     setSuccess(`${parsed.length} question(s) saved successfully!`);
     setJson('');
     refresh();
-    setCategoryCounts(await getCategoryQuestionCounts(selectedDifficulty));
+    setCategoryCounts(await getCategoryQuestionCounts(selectedDifficulty, nodeSlug));
     onSave?.();
   };
 
@@ -171,9 +188,9 @@ export default function FillBlankJsonEditor({ onSave }) {
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              {CATEGORIES.map(cat => (
-                <SelectItem key={cat} value={cat} className="text-xs" rightSlot={categoryCounts[cat] ?? 0}>
-                  {t(cat)}
+              {categories.map(cat => (
+                <SelectItem key={cat.slug} value={cat.slug} className="text-xs" rightSlot={categoryCounts[cat.slug] ?? 0}>
+                  {t(cat.slug) || cat.label}
                 </SelectItem>
               ))}
             </SelectContent>

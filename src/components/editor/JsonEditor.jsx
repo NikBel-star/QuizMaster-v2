@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useLanguage } from '@/lib/i18n.jsx';
-import { saveCustomQuestionsFromJSON, CATEGORIES, getCategoryQuestionCounts } from '@/lib/quizData';
+import { saveCustomQuestionsFromJSON, getCategoryQuestionCounts } from '@/lib/quizData';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
@@ -13,22 +13,38 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { getCategories } from '@/lib/quizCategories';
 
-export default function JsonEditor({ onSave }) {
+export default function JsonEditor({ onSave, nodeSlug }) {
   const { t } = useLanguage();
   const [jsonText, setJsonText] = useState('');
   const [copied, setCopied] = useState(false);
   const [selectedCategory, setSelectedCategory] = useState('variables');
   const [selectedDifficulty, setSelectedDifficulty] = useState('beginner');
-  const [categoryCounts, setCategoryCounts] = useState(() =>
-    Object.fromEntries(CATEGORIES.map((c) => [c, 0]))
-  );
+  const [categories, setCategories] = useState([]);
+  const [categoryCounts, setCategoryCounts] = useState({});
+
+  useEffect(() => {
+    let cancelled = false;
+    const loadCategories = async () => {
+      const list = await getCategories(nodeSlug);
+      if (cancelled) return;
+      setCategories(list);
+      if (list.length > 0 && !list.some((cat) => cat.slug === selectedCategory)) {
+        setSelectedCategory(list[0].slug);
+      }
+    };
+    loadCategories();
+    return () => {
+      cancelled = true;
+    };
+  }, [nodeSlug, selectedCategory]);
 
   useEffect(() => {
     let cancelled = false;
 
     const loadCounts = async () => {
-      const counts = await getCategoryQuestionCounts(selectedDifficulty);
+      const counts = await getCategoryQuestionCounts(selectedDifficulty, nodeSlug);
       if (!cancelled) {
         setCategoryCounts(counts);
       }
@@ -38,11 +54,12 @@ export default function JsonEditor({ onSave }) {
     return () => {
       cancelled = true;
     };
-  }, [selectedDifficulty]);
+  }, [selectedDifficulty, nodeSlug]);
 
   const getDynamicExample = () => {
     return `[
   {
+    "nodeSlug": "${nodeSlug || 'javascript'}",
     "difficulty": "${selectedDifficulty}",
     "category": "${selectedCategory}",
     "question": {
@@ -82,8 +99,8 @@ export default function JsonEditor({ onSave }) {
       const questions = Array.isArray(parsed) ? parsed : [parsed];
       
       try {
-        await saveCustomQuestionsFromJSON(questions);
-        setCategoryCounts(await getCategoryQuestionCounts(selectedDifficulty));
+        await saveCustomQuestionsFromJSON(questions, nodeSlug);
+        setCategoryCounts(await getCategoryQuestionCounts(selectedDifficulty, nodeSlug));
         setJsonText('');
         onSave?.();
         toast.success(t('saveSuccess') || `${questions.length} question(s) saved successfully!`);
@@ -120,9 +137,9 @@ export default function JsonEditor({ onSave }) {
                 <SelectValue placeholder="Category" />
               </SelectTrigger>
               <SelectContent>
-                {CATEGORIES.map(cat => (
-                  <SelectItem key={cat} value={cat} rightSlot={categoryCounts[cat] ?? 0}>
-                    {t(cat)}
+                {categories.map(cat => (
+                  <SelectItem key={cat.slug} value={cat.slug} rightSlot={categoryCounts[cat.slug] ?? 0}>
+                    {t(cat.slug) || cat.label}
                   </SelectItem>
                 ))}
               </SelectContent>

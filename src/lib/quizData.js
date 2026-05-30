@@ -1,6 +1,7 @@
-import { getFillBlankQuestions } from './fillBlankData';
+import { getActiveQuizNodeSlug, normalizeQuizNodeSlug } from './quizNodes.js';
+import { getCategories } from './quizCategories.js';
 
-const defaultQuestions = {
+export const defaultQuestions = {
   beginner: [
     {
       category: "variables",
@@ -1084,80 +1085,85 @@ const defaultQuestions = {
   ]
 };
 
-export async function getQuestions(difficulty, count, category = 'all') {
-  const customQs = await getCustomQuestions();
-  const fillBlankQs = await getFillBlankQuestions(difficulty, 20); // Get plenty to shuffle
+const CUSTOM_QUESTIONS_STORAGE_KEY = 'quiz_custom_questions_v1';
 
-  let defaultQs = (defaultQuestions[difficulty] || []).map(q => ({ ...q, type: 'mcq' }));
-  let customMcq = customQs.filter(q => q.difficulty === difficulty).map(q => ({ ...q, type: 'mcq' }));
-  let fillBlankProcessed = fillBlankQs.map(q => ({ ...q, type: 'fill-blank' }));
+const isBrowser = () => typeof window !== 'undefined' && typeof window.localStorage !== 'undefined';
 
-  if (category !== 'all') {
-    defaultQs = defaultQs.filter(q => q.category === category);
-    customMcq = customMcq.filter(q => q.category === category);
-    fillBlankProcessed = fillBlankProcessed.filter(q => q.category === category);
-  }
-
-  const allQuestions = [...defaultQs, ...customMcq, ...fillBlankProcessed].filter(Boolean);
-
-  const shuffled = [...allQuestions].sort(() => Math.random() - 0.5);
-  return shuffled.slice(0, count);
-}
-
-export async function getQuestionPoolCount(difficulty, category = 'all') {
-  const customQs = await getCustomQuestions();
-  const fillBlankQs = await getFillBlankQuestions(difficulty, Number.MAX_SAFE_INTEGER);
-
-  let defaultQs = defaultQuestions[difficulty] || [];
-  let customMcq = customQs.filter((q) => q.difficulty === difficulty);
-  let fillBlankProcessed = fillBlankQs;
-
-  if (category !== 'all') {
-    defaultQs = defaultQs.filter((q) => q.category === category);
-    customMcq = customMcq.filter((q) => q.category === category);
-    fillBlankProcessed = fillBlankProcessed.filter((q) => q.category === category);
-  }
-
-  return defaultQs.length + customMcq.length + fillBlankProcessed.length;
-}
-
-export function getBuiltInMcqQuestions(difficulty = 'all') {
-  const difficulties = ['beginner', 'intermediate', 'advanced'];
-  const selected = difficulty === 'all' ? difficulties : [difficulty];
-
-  return selected.flatMap((diff) =>
-    (defaultQuestions[diff] || []).map((q, idx) => ({
-      ...q,
-      id: `builtin-mcq-${diff}-${idx}`,
-      difficulty: diff,
-      type: 'mcq',
-      isBuiltIn: true,
-    }))
-  );
-}
-
-export async function getCategoryQuestionCounts(difficulty) {
-  const counts = Object.fromEntries(CATEGORIES.map((category) => [category, 0]));
-  const customQs = await getCustomQuestions();
-  const fillBlankQs = await getFillBlankQuestions(difficulty, Number.MAX_SAFE_INTEGER);
-  const defaultQs = defaultQuestions[difficulty] || [];
-  const customMcq = customQs.filter((q) => q.difficulty === difficulty);
-
-  const increment = (category) => {
-    if (!category) return;
-    counts[category] = (counts[category] || 0) + 1;
-  };
-
-  defaultQs.forEach((q) => increment(q.category));
-  customMcq.forEach((q) => increment(q.category));
-  fillBlankQs.forEach((q) => increment(q.category));
-
-  return counts;
-}
-
-export async function getCustomQuestions() {
+const readLocalCustomQuestions = () => {
+  if (!isBrowser()) return [];
   try {
-    const res = await fetch('/api/questions');
+    const raw = window.localStorage.getItem(CUSTOM_QUESTIONS_STORAGE_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+};
+
+const writeLocalCustomQuestions = (questions) => {
+  if (!isBrowser()) return questions;
+  window.localStorage.setItem(CUSTOM_QUESTIONS_STORAGE_KEY, JSON.stringify(questions));
+  return questions;
+};
+
+const mergeById = (items) => {
+  const byId = new Map();
+  for (const item of items) {
+    if (!item?.id) continue;
+    byId.set(String(item.id), item);
+  }
+  return Array.from(byId.values());
+};
+
+const resolveNodeSlug = (nodeSlug) => normalizeQuizNodeSlug(nodeSlug || getActiveQuizNodeSlug());
+
+const matchesDifficulty = (q, difficulty) => difficulty === 'all' || q.difficulty === difficulty;
+
+const matchesCategory = (q, category) => category === 'all' || q.category === category;
+
+const getAllowedCategorySet = async (nodeSlug) => {
+  const categories = await getCategories(nodeSlug);
+  return new Set(categories.map((category) => category.slug));
+};
+
+const isAllowedCategory = (question, allowedCategories) => {
+  if (!question?.category) return false;
+  return allowedCategories.has(question.category);
+};
+
+export async function getCustomQuestions(nodeSlug = getActiveQuizNodeSlug()) {
+  const resolvedNode = resolveNodeSlug(nodeSlug);
+  const local = readLocalCustomQuestions().filter((item) => normalizeQuizNodeSlug(item.nodeSlug || item.node_slug || resolvedNode) === resolvedNode);
+  try {
+    const res = await fetch(`/api/questions?nodeSlug=${encodeURIComponent(resolvedNode)}&source=custom`);
+    if (res.ok) {
+      const remote = await res.json();
+      return mergeById([...local, ...remote]).filter((item) => normalizeQuizNodeSlug(item.nodeSlug || item.node_slug || resolvedNode) === resolvedNode);
+    }
+  } catch (e) {
+    console.error(e);
+  }
+  return local;
+}
+
+export async function getBuiltInMcqQuestions(difficulty = 'all', nodeSlug = getActiveQuizNodeSlug()) {
+  try {
+    const res = await fetch(`/api/questions?nodeSlug=${encodeURIComponent(resolveNodeSlug(nodeSlug))}&source=builtin`);
+    if (!res.ok) return [];
+    const questions = await res.json();
+    return questions
+      .filter((q) => matchesDifficulty(q, difficulty))
+      .map((q) => ({ ...q, type: 'mcq', isBuiltIn: true }));
+  } catch (e) {
+    console.error(e);
+    return [];
+  }
+}
+
+export async function getCustomFillBlankQuestions(nodeSlug = getActiveQuizNodeSlug()) {
+  try {
+    const res = await fetch(`/api/fill-blank-questions?nodeSlug=${encodeURIComponent(resolveNodeSlug(nodeSlug))}&source=custom`);
     if (!res.ok) return [];
     return await res.json();
   } catch (e) {
@@ -1166,25 +1172,97 @@ export async function getCustomQuestions() {
   }
 }
 
-export async function saveCustomQuestion(question) {
+export async function getBuiltInFillBlankQuestions(nodeSlug = getActiveQuizNodeSlug()) {
   try {
-    await fetch('/api/questions', {
+    const res = await fetch(`/api/fill-blank-questions?nodeSlug=${encodeURIComponent(resolveNodeSlug(nodeSlug))}&source=builtin`);
+    if (!res.ok) return [];
+    const questions = await res.json();
+    return questions.map((q) => ({ ...q, type: 'fill-blank', isBuiltIn: true }));
+  } catch (e) {
+    console.error(e);
+    return [];
+  }
+}
+
+export async function getQuestions(difficulty, count, category = 'all', nodeSlug = getActiveQuizNodeSlug()) {
+  const resolvedNode = resolveNodeSlug(nodeSlug);
+  const allowedCategories = await getAllowedCategorySet(resolvedNode);
+  const [customMcq, builtinMcq, customFillBlank, builtinFillBlank] = await Promise.all([
+    getCustomQuestions(resolvedNode),
+    getBuiltInMcqQuestions(difficulty, resolvedNode),
+    getCustomFillBlankQuestions(resolvedNode),
+    getBuiltInFillBlankQuestions(resolvedNode),
+  ]);
+
+  const allQuestions = [
+    ...customMcq.filter((q) => matchesDifficulty(q, difficulty)).map((q) => ({ ...q, type: 'mcq' })),
+    ...builtinMcq,
+    ...customFillBlank.filter((q) => matchesDifficulty(q, difficulty)).map((q) => ({ ...q, type: 'fill-blank' })),
+    ...builtinFillBlank.filter((q) => matchesDifficulty(q, difficulty)),
+  ]
+    .filter((q) => isAllowedCategory(q, allowedCategories))
+    .filter((q) => matchesCategory(q, category));
+
+  const shuffled = [...allQuestions].sort(() => Math.random() - 0.5);
+  return shuffled.slice(0, count);
+}
+
+export async function getQuestionPoolCount(difficulty, category = 'all', nodeSlug = getActiveQuizNodeSlug()) {
+  const questions = await getQuestions(difficulty, Number.MAX_SAFE_INTEGER, category, nodeSlug);
+  return questions.length;
+}
+
+export async function getCategoryQuestionCounts(difficulty, nodeSlug = getActiveQuizNodeSlug()) {
+  const categories = await getCategories(nodeSlug);
+  const counts = Object.fromEntries(categories.map((category) => [category.slug, 0]));
+  const questions = await getQuestions(difficulty, Number.MAX_SAFE_INTEGER, 'all', nodeSlug);
+
+  questions.forEach((q) => {
+    if (!q.category) return;
+    counts[q.category] = (counts[q.category] || 0) + 1;
+  });
+
+  return counts;
+}
+
+export async function saveCustomQuestion(question, nodeSlug = getActiveQuizNodeSlug()) {
+  const resolvedNode = resolveNodeSlug(nodeSlug);
+  const payload = { ...question, nodeSlug: resolvedNode, source: 'custom' };
+  const local = readLocalCustomQuestions().filter((item) => String(item.id) !== String(payload.id));
+  writeLocalCustomQuestions([
+    ...local,
+    payload,
+  ]);
+
+  try {
+    const res = await fetch('/api/questions', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(question)
+      body: JSON.stringify(payload)
     });
+
+    if (res.ok) {
+      const saved = await res.json().catch(() => payload);
+      const synced = mergeById([
+        ...readLocalCustomQuestions().filter((item) => String(item.id) !== String(saved.id)),
+        { ...payload, ...saved, nodeSlug: resolvedNode },
+      ]);
+      writeLocalCustomQuestions(synced);
+    }
   } catch (e) {
     console.error("Failed to save", e);
   }
 }
 
-export async function saveCustomQuestionsFromJSON(questions) {
+export async function saveCustomQuestionsFromJSON(questions, nodeSlug = getActiveQuizNodeSlug()) {
   for (const q of questions) {
-    await saveCustomQuestion({ ...q, id: String(Date.now() + Math.random()) });
+    await saveCustomQuestion({ ...q, id: String(Date.now() + Math.random()) }, nodeSlug);
   }
 }
 
 export async function deleteCustomQuestion(id) {
+  const next = readLocalCustomQuestions().filter((item) => String(item.id) !== String(id));
+  writeLocalCustomQuestions(next);
   try {
     await fetch('/api/questions/' + id, { method: 'DELETE' });
   } catch (e) {
@@ -1203,12 +1281,12 @@ export async function getQuizHistory() {
   }
 }
 
-export async function saveQuizResult(result) {
+export async function saveQuizResult(result, nodeSlug = getActiveQuizNodeSlug()) {
   try {
     await fetch('/api/history', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(result)
+      body: JSON.stringify({ ...result, nodeSlug: resolveNodeSlug(nodeSlug) })
     });
   } catch (e) {
     console.error("Failed to save result", e);

@@ -56,6 +56,11 @@ export default function History() {
                 <div>
                   <div className="flex items-center gap-2">
                     <p className="font-semibold text-sm">{getDiffLabel(item.difficulty)}</p>
+                    {item.node_slug && (
+                      <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-secondary text-muted-foreground border border-border/40 uppercase tracking-wider font-medium">
+                        {item.node_slug}
+                      </span>
+                    )}
                     {item.category && item.category !== 'all' && (
                       <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-primary/10 text-primary border border-primary/20 uppercase tracking-wider font-medium">
                         {t(item.category)}

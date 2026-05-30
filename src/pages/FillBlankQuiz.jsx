@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useLanguage } from '@/lib/i18n.jsx';
 import { getFillBlankQuestions } from '@/lib/fillBlankData';
+import { getActiveQuizNodeSlug, setActiveQuizNodeSlug } from '@/lib/quizNodes';
 import FillBlankCard from '@/components/quiz/FillBlankCard';
 import QuizProgress from '@/components/quiz/QuizProgress';
 import { Button } from '@/components/ui/button';
@@ -16,6 +17,7 @@ export default function FillBlankQuiz() {
   const difficulty = urlParams.get('difficulty') || 'beginner';
   const count = parseInt(urlParams.get('count')) || 5;
   const timerDuration = parseInt(urlParams.get('timer')) || 60;
+  const [nodeSlug] = useState(() => setActiveQuizNodeSlug(urlParams.get('node') || getActiveQuizNodeSlug()));
 
   const [questions, setQuestions] = useState([]);
   const [currentIndex, setCurrentIndex] = useState(0);
@@ -25,11 +27,11 @@ export default function FillBlankQuiz() {
 
   useEffect(() => {
     (async () => {
-      const qs = await getFillBlankQuestions(difficulty, count);
+      const qs = await getFillBlankQuestions(difficulty, count, nodeSlug);
       if (qs.length === 0) { navigate('/'); return; }
       setQuestions(qs);
     })();
-  }, [difficulty, count, navigate]);
+  }, [difficulty, count, navigate, nodeSlug]);
 
   // Timer
   useEffect(() => {
@@ -73,16 +75,17 @@ export default function FillBlankQuiz() {
       const filled = answers[i] || {};
       if (q.answers.every((ans, bi) => filled[bi] === ans)) correct++;
     });
-    const result = {
-      difficulty,
-      total: questions.length,
-      correct,
-      score: Math.round((correct / questions.length) * 100),
-      lang,
-      mode: 'fill-blank',
-    };
-    saveQuizResult(result);
-    navigate(`/results?correct=${correct}&total=${questions.length}&difficulty=${difficulty}`);
+      const result = {
+        difficulty,
+        total: questions.length,
+        correct,
+        score: Math.round((correct / questions.length) * 100),
+        lang,
+        mode: 'fill-blank',
+        nodeSlug,
+      };
+    saveQuizResult(result, nodeSlug);
+    navigate(`/results?correct=${correct}&total=${questions.length}&difficulty=${difficulty}&node=${encodeURIComponent(nodeSlug)}`);
   };
 
   if (questions.length === 0) {

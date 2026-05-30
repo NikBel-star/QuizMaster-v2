@@ -4,9 +4,9 @@
   "version": "0.0.0",
   "type": "module",
   "scripts": {
-    "dev": "vite",
+    "dev": "concurrently \"pnpm run start:backend\" \"vite --host 127.0.0.1\"",
     "start:backend": "node server.js",
-    "start": "npx concurrently \"npm run start:backend\" \"npm run dev\"",
+    "start": "pnpm run dev",
     "build": "vite build",
     "lint": "eslint . --quiet",
     "lint:fix": "eslint . --fix",

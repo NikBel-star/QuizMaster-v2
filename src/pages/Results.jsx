@@ -12,6 +12,7 @@ export default function Results() {
   const correct = parseInt(urlParams.get('correct')) || 0;
   const total = parseInt(urlParams.get('total')) || 1;
   const difficulty = urlParams.get('difficulty') || 'beginner';
+  const nodeSlug = urlParams.get('node') || 'javascript';
   const score = Math.round((correct / total) * 100);
 
   const getMessage = () => {
@@ -72,7 +73,7 @@ export default function Results() {
 
           <div className="flex flex-col sm:flex-row gap-3">
             <Button
-              onClick={() => navigate(`/quiz?difficulty=${difficulty}&count=${total}&timer=30`)}
+              onClick={() => navigate(`/quiz?difficulty=${difficulty}&count=${total}&timer=30&node=${encodeURIComponent(nodeSlug)}`)}
               className="flex-1 gap-2 bg-primary hover:bg-primary/90"
             >
               <RotateCcw className="w-4 h-4" />

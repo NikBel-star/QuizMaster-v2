@@ -1,6 +1,6 @@
 import React, { useState, useCallback, useEffect, useMemo } from 'react';
 import { useLanguage } from '@/lib/i18n.jsx';
-import { getCustomQuestions, CATEGORIES, getBuiltInMcqQuestions } from '@/lib/quizData';
+import { getCustomQuestions, getBuiltInMcqQuestions } from '@/lib/quizData';
 import { getBuiltInFillBlankQuestions, getCustomFillBlankQuestions } from '@/lib/fillBlankData';
 import JsonEditor from '@/components/editor/JsonEditor';
 import FillBlankJsonEditor from '@/components/editor/FillBlankJsonEditor';
@@ -8,18 +8,44 @@ import QuestionsList from '@/components/editor/QuestionsList';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { motion } from 'framer-motion';
+import { ensureQuizNodeDefaults, getActiveQuizNodeSlug, setActiveQuizNodeSlug } from '@/lib/quizNodes';
+import { getCategories } from '@/lib/quizCategories';
 
 export default function Editor() {
   const { t } = useLanguage();
   const [questions, setQuestions] = useState([]);
   const [filterDifficulty, setFilterDifficulty] = useState('all');
   const [filterCategory, setFilterCategory] = useState('all');
+  const [nodes, setNodes] = useState([]);
+  const [activeNodeSlug, setActiveNodeSlugState] = useState('javascript');
+  const [categories, setCategories] = useState([]);
+
+  useEffect(() => {
+    const initialized = ensureQuizNodeDefaults();
+    setNodes(initialized);
+    setActiveNodeSlugState(getActiveQuizNodeSlug());
+  }, []);
+
+  useEffect(() => {
+    let cancelled = false;
+    const loadCategories = async () => {
+      const list = await getCategories(activeNodeSlug);
+      if (cancelled) return;
+      setCategories(list);
+      if (filterCategory !== 'all' && !list.some((cat) => cat.slug === filterCategory)) {
+        setFilterCategory('all');
+      }
+    };
+    loadCategories();
+    return () => { cancelled = true; };
+  }, [activeNodeSlug, filterCategory]);
 
   const refresh = useCallback(async () => {
-    const mcq = await getCustomQuestions();
-    const fb = await getCustomFillBlankQuestions();
-    const builtInMcq = getBuiltInMcqQuestions('all');
-    const builtInFb = getBuiltInFillBlankQuestions('all');
+    const nodeSlug = activeNodeSlug || getActiveQuizNodeSlug();
+    const mcq = await getCustomQuestions(nodeSlug);
+    const fb = await getCustomFillBlankQuestions(nodeSlug);
+    const builtInMcq = await getBuiltInMcqQuestions('all', nodeSlug);
+    const builtInFb = await getBuiltInFillBlankQuestions(nodeSlug);
 
     setQuestions([
       ...builtInMcq,
@@ -27,7 +53,7 @@ export default function Editor() {
       ...mcq.map(q => ({ ...q, type: 'mcq' })),
       ...fb.map(q => ({ ...q, type: 'fill-blank' }))
     ]);
-  }, []);
+  }, [activeNodeSlug]);
 
   useEffect(() => {
     refresh();
@@ -40,7 +66,7 @@ export default function Editor() {
   });
 
   const categoryCounts = useMemo(() => {
-    const counts = Object.fromEntries(CATEGORIES.map((c) => [c, 0]));
+    const counts = Object.fromEntries(categories.map((c) => [c.slug, 0]));
     const pool = filterDifficulty === 'all'
       ? questions
       : questions.filter((q) => q.difficulty === filterDifficulty);
@@ -51,7 +77,7 @@ export default function Editor() {
     });
 
     return counts;
-  }, [questions, filterDifficulty]);
+  }, [questions, filterDifficulty, categories]);
 
   const totalByDifficulty = useMemo(
     () => Object.values(categoryCounts).reduce((sum, n) => sum + n, 0),
@@ -66,6 +92,28 @@ export default function Editor() {
       >
         <div className="bg-card border border-border/60 rounded-2xl p-5 md:p-8 shadow-xl mb-8">
           <h1 className="text-2xl font-bold mb-6">{t('quizEditor')}</h1>
+
+          <div className="mb-6 space-y-2 max-w-sm">
+            <label className="text-sm font-medium text-muted-foreground">Node slug</label>
+            <Select
+              value={activeNodeSlug}
+              onValueChange={(value) => {
+                setActiveNodeSlugState(value);
+                setActiveQuizNodeSlug(value);
+              }}
+            >
+              <SelectTrigger className="bg-secondary border-border/60 h-11">
+                <SelectValue placeholder="Select node" />
+              </SelectTrigger>
+              <SelectContent>
+                {nodes.map((node) => (
+                  <SelectItem key={node.slug} value={node.slug}>
+                    {node.label} ({node.slug})
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
 
           <Tabs defaultValue="json" className="w-full">
             <div className="flex items-center justify-center mb-8">
@@ -86,11 +134,11 @@ export default function Editor() {
             </div>
 
             <TabsContent value="json">
-              <JsonEditor onSave={refresh} />
+              <JsonEditor onSave={refresh} nodeSlug={activeNodeSlug} />
             </TabsContent>
 
             <TabsContent value="fillblank">
-              <FillBlankJsonEditor onSave={refresh} />
+              <FillBlankJsonEditor onSave={refresh} nodeSlug={activeNodeSlug} />
             </TabsContent>
           </Tabs>
         </div>
@@ -120,9 +168,9 @@ export default function Editor() {
                     <SelectItem value="all" rightSlot={totalByDifficulty}>
                       {t('allCategories')}
                     </SelectItem>
-                    {CATEGORIES.map((c) => (
-                      <SelectItem key={c} value={c} rightSlot={categoryCounts[c] ?? 0}>
-                        {t(c)}
+                    {categories.map((c) => (
+                      <SelectItem key={c.slug} value={c.slug} rightSlot={categoryCounts[c.slug] ?? 0}>
+                        {t(c.slug) || c.label}
                       </SelectItem>
                     ))}
                   </SelectContent>

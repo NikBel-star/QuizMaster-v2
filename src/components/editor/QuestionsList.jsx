@@ -57,14 +57,12 @@ export default function QuestionsList({ questions, onUpdate }) {
                 key={q.id}
                 className="bg-secondary/50 border border-border/60 rounded-xl p-4 relative group"
               >
-                {!q.isBuiltIn && (
-                  <button
-                    onClick={() => handleDelete(q.id, q.type)}
-                    className="absolute top-2 right-2 w-6 h-6 rounded-full bg-destructive/20 text-destructive flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity"
-                  >
-                    <X className="w-3 h-3" />
-                  </button>
-                )}
+                <button
+                  onClick={() => handleDelete(q.id, q.type)}
+                  className="absolute top-2 right-2 w-6 h-6 rounded-full bg-destructive/20 text-destructive flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity"
+                >
+                  <X className="w-3 h-3" />
+                </button>
                 
                 <div className="flex items-center gap-2 mb-2">
                   {q.type === 'fill-blank' ? (

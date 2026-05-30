@@ -4,6 +4,8 @@ import { open } from 'sqlite';
 import sqlite3 from 'sqlite3';
 import path from 'path';
 import { fileURLToPath } from 'url';
+import { defaultQuestions, CATEGORIES } from './src/lib/quizData.js';
+import { fillBlankQuestions } from './src/lib/fillBlankData.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -12,7 +14,154 @@ const app = express();
 app.use(cors());
 app.use(express.json());
 
+app.get('/', (req, res) => {
+  res.send('Backend server is running! 🚀');
+});
+
 let db;
+
+const DEFAULT_NODE_SLUG = 'javascript';
+
+function normalizeNodeSlug(value) {
+  return String(value || DEFAULT_NODE_SLUG)
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '') || DEFAULT_NODE_SLUG;
+}
+
+function tryParse(value) {
+  try {
+    return JSON.parse(value);
+  } catch {
+    return value;
+  }
+}
+
+function parseMcqRow(row) {
+  return {
+    ...row,
+    question: tryParse(row.question),
+    options: tryParse(row.options),
+    explanation: tryParse(row.explanation),
+    source: row.source || 'custom',
+    node_slug: row.node_slug || DEFAULT_NODE_SLUG,
+    isBuiltIn: row.source === 'builtin',
+    type: 'mcq',
+  };
+}
+
+function parseFillBlankRow(row) {
+  return {
+    ...row,
+    instruction: tryParse(row.instruction),
+    answers: tryParse(row.answers),
+    wordBank: tryParse(row.wordBank),
+    explanation: tryParse(row.explanation),
+    source: row.source || 'custom',
+    node_slug: row.node_slug || DEFAULT_NODE_SLUG,
+    isBuiltIn: row.source === 'builtin',
+    type: 'fill-blank',
+  };
+}
+
+function normalizeCategorySlug(value) {
+  return normalizeNodeSlug(value);
+}
+
+function normalizeCategoryLabel(value, slug) {
+  const raw = String(value || '').trim();
+  if (raw) return raw;
+  return String(slug || '')
+    .replace(/-/g, ' ')
+    .replace(/\b\w/g, (c) => c.toUpperCase());
+}
+
+async function ensureColumn(table, columnName, definition) {
+  const info = await db.all(`PRAGMA table_info(${table})`);
+  if (info.some((column) => column.name === columnName)) return;
+  await db.exec(`ALTER TABLE ${table} ADD COLUMN ${definition}`);
+}
+
+async function seedBuiltInQuestions() {
+  const mcqCount = await db.get('SELECT COUNT(*) AS count FROM custom_questions WHERE source = ?', ['builtin']);
+  if (!mcqCount?.count) {
+    const mcqInsert = await db.prepare(
+      `INSERT OR IGNORE INTO custom_questions
+        (id, category, question, options, correctIndex, explanation, difficulty, node_slug, source)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`
+    );
+
+    for (const [difficulty, questions] of Object.entries(defaultQuestions)) {
+      for (const [index, question] of questions.entries()) {
+        await mcqInsert.run(
+          `builtin-mcq-${difficulty}-${index}`,
+          question.category || 'general',
+          JSON.stringify(question.question),
+          JSON.stringify(question.options),
+          question.correctIndex ?? 0,
+          JSON.stringify(question.explanation || ''),
+          difficulty,
+          DEFAULT_NODE_SLUG,
+          'builtin'
+        );
+      }
+    }
+
+    await mcqInsert.finalize();
+  }
+
+  const fillCount = await db.get('SELECT COUNT(*) AS count FROM fill_blank_questions WHERE source = ?', ['builtin']);
+  if (!fillCount?.count) {
+    const fillInsert = await db.prepare(
+      `INSERT OR IGNORE INTO fill_blank_questions
+        (id, category, difficulty, codeSnippet, instruction, template, answers, wordBank, explanation, node_slug, source)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+    );
+
+    for (const [difficulty, questions] of Object.entries(fillBlankQuestions)) {
+      for (const [index, question] of questions.entries()) {
+        await fillInsert.run(
+          question.id || `builtin-fb-${difficulty}-${index}`,
+          question.category || 'general',
+          difficulty,
+          question.codeSnippet || '',
+          typeof question.instruction === 'object' ? JSON.stringify(question.instruction) : question.instruction,
+          question.template,
+          JSON.stringify(question.answers || []),
+          JSON.stringify(question.wordBank || []),
+          typeof question.explanation === 'object' ? JSON.stringify(question.explanation) : question.explanation,
+          DEFAULT_NODE_SLUG,
+          'builtin'
+        );
+      }
+    }
+
+    await fillInsert.finalize();
+  }
+}
+
+async function seedBuiltInCategories() {
+  const rows = await db.get('SELECT COUNT(*) AS count FROM categories WHERE source = ?', ['builtin']);
+  if (rows?.count) return;
+
+  const insert = await db.prepare(
+    `INSERT OR IGNORE INTO categories (slug, label, node_slug, source)
+     VALUES (?, ?, ?, ?)`
+  );
+
+  for (const category of CATEGORIES) {
+    await insert.run(
+      category,
+      normalizeCategoryLabel(category, category),
+      DEFAULT_NODE_SLUG,
+      'builtin'
+    );
+  }
+
+  await insert.finalize();
+}
+
 async function initializeDB() {
   db = await open({
     filename: path.join(__dirname, 'database.sqlite'),
@@ -27,7 +176,9 @@ async function initializeDB() {
       options TEXT,
       correctIndex INTEGER,
       explanation TEXT,
-      difficulty TEXT
+      difficulty TEXT,
+      node_slug TEXT DEFAULT 'javascript',
+      source TEXT DEFAULT 'custom'
     );
   `);
 
@@ -41,7 +192,9 @@ async function initializeDB() {
       template TEXT,
       answers TEXT,
       wordBank TEXT,
-      explanation TEXT
+      explanation TEXT,
+      node_slug TEXT DEFAULT 'javascript',
+      source TEXT DEFAULT 'custom'
     );
   `);
 
@@ -53,21 +206,113 @@ async function initializeDB() {
       total INTEGER,
       date TEXT,
       difficulty TEXT,
-      category TEXT
+      category TEXT,
+      node_slug TEXT DEFAULT 'javascript'
     );
   `);
+
+  await db.exec(`
+    CREATE TABLE IF NOT EXISTS categories (
+      slug TEXT NOT NULL,
+      label TEXT NOT NULL,
+      node_slug TEXT NOT NULL,
+      source TEXT DEFAULT 'custom',
+      PRIMARY KEY (node_slug, slug)
+    );
+  `);
+
+  await ensureColumn('custom_questions', 'node_slug', "node_slug TEXT DEFAULT 'javascript'");
+  await ensureColumn('custom_questions', 'source', "source TEXT DEFAULT 'custom'");
+  await ensureColumn('fill_blank_questions', 'node_slug', "node_slug TEXT DEFAULT 'javascript'");
+  await ensureColumn('fill_blank_questions', 'source', "source TEXT DEFAULT 'custom'");
+  await ensureColumn('quiz_history', 'node_slug', "node_slug TEXT DEFAULT 'javascript'");
+
+  await seedBuiltInCategories();
+  await seedBuiltInQuestions();
 }
+
+app.get('/api/categories', async (req, res) => {
+  try {
+    const nodeSlug = normalizeNodeSlug(req.query.nodeSlug || req.query.node_slug);
+    const source = req.query.source || 'custom';
+    const params = [];
+    const clauses = [];
+
+    if (source !== 'all') {
+      clauses.push('source = ?');
+      params.push(source);
+    }
+    if (nodeSlug) {
+      clauses.push('node_slug = ?');
+      params.push(nodeSlug);
+    }
+
+    const where = clauses.length ? `WHERE ${clauses.join(' AND ')}` : '';
+    const rows = await db.all(`SELECT * FROM categories ${where} ORDER BY label ASC`, params);
+    res.json(rows.map((row) => ({
+      ...row,
+      slug: row.slug,
+      label: row.label,
+      node_slug: row.node_slug,
+      source: row.source || 'custom',
+      isBuiltIn: row.source === 'builtin',
+    })));
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
+app.post('/api/categories', async (req, res) => {
+  try {
+    const body = req.body || {};
+    const slug = normalizeCategorySlug(body.slug);
+    const label = normalizeCategoryLabel(body.label, slug);
+    const nodeSlug = normalizeNodeSlug(body.nodeSlug || body.node_slug);
+    const source = body.source || 'custom';
+
+    await db.run(
+      `INSERT OR REPLACE INTO categories (slug, label, node_slug, source)
+       VALUES (?, ?, ?, ?)`,
+      [slug, label, nodeSlug, source]
+    );
+
+    res.json({ success: true, slug, label, node_slug: nodeSlug, source });
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
+app.delete('/api/categories/:slug', async (req, res) => {
+  try {
+    const slug = normalizeCategorySlug(req.params.slug);
+    const nodeSlug = normalizeNodeSlug(req.query.nodeSlug || req.query.node_slug);
+    await db.run('DELETE FROM categories WHERE slug = ? AND node_slug = ?', [slug, nodeSlug]);
+    res.json({ success: true });
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+});
 
 app.get('/api/questions', async (req, res) => {
   try {
-    const rows = await db.all('SELECT * FROM custom_questions');
-    // Parse json fields
-    const questions = rows.map(r => ({
-      ...r,
-      question: JSON.parse(r.question),
-      options: JSON.parse(r.options),
-      explanation: JSON.parse(r.explanation)
-    }));
+    const nodeSlug = normalizeNodeSlug(req.query.nodeSlug || req.query.node_slug);
+    const source = req.query.source || 'custom';
+    const params = [];
+    const clauses = [];
+
+    if (source !== 'all') {
+      clauses.push('source = ?');
+      params.push(source);
+    }
+
+    if (nodeSlug) {
+      clauses.push('node_slug = ?');
+      params.push(nodeSlug);
+    }
+
+    const where = clauses.length ? `WHERE ${clauses.join(' AND ')}` : '';
+    const rows = await db.all(`SELECT * FROM custom_questions ${where} ORDER BY id ASC`, params);
+    const questions = rows.map(parseMcqRow);
     res.json(questions);
   } catch (error) {
     res.status(500).json({ error: error.message });
@@ -77,9 +322,12 @@ app.get('/api/questions', async (req, res) => {
 app.post('/api/questions', async (req, res) => {
   try {
     const q = req.body;
+    const nodeSlug = normalizeNodeSlug(q.nodeSlug || q.node_slug);
+    const source = q.source || 'custom';
     await db.run(
-      `INSERT INTO custom_questions (id, category, question, options, correctIndex, explanation, difficulty)
-       VALUES (?, ?, ?, ?, ?, ?, ?)`,
+      `INSERT OR REPLACE INTO custom_questions
+        (id, category, question, options, correctIndex, explanation, difficulty, node_slug, source)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       [
         q.id || String(Date.now()),
         q.category,
@@ -87,7 +335,9 @@ app.post('/api/questions', async (req, res) => {
         JSON.stringify(q.options),
         q.correctIndex,
         JSON.stringify(q.explanation),
-        q.difficulty
+        q.difficulty,
+        nodeSlug,
+        source
       ]
     );
     res.json({ success: true, id: q.id });
@@ -108,32 +358,39 @@ app.delete('/api/questions/:id', async (req, res) => {
 // ── Fill-Blank Questions ────────────────────────────────────────
 app.get('/api/fill-blank-questions', async (req, res) => {
   try {
-    const rows = await db.all('SELECT * FROM fill_blank_questions');
-    const questions = rows.map(r => ({
-      ...r,
-      instruction: tryParse(r.instruction),
-      answers: JSON.parse(r.answers),
-      wordBank: JSON.parse(r.wordBank),
-      explanation: tryParse(r.explanation),
-    }));
+    const nodeSlug = normalizeNodeSlug(req.query.nodeSlug || req.query.node_slug);
+    const source = req.query.source || 'custom';
+    const params = [];
+    const clauses = [];
+
+    if (source !== 'all') {
+      clauses.push('source = ?');
+      params.push(source);
+    }
+    if (nodeSlug) {
+      clauses.push('node_slug = ?');
+      params.push(nodeSlug);
+    }
+
+    const where = clauses.length ? `WHERE ${clauses.join(' AND ')}` : '';
+    const rows = await db.all(`SELECT * FROM fill_blank_questions ${where} ORDER BY id ASC`, params);
+    const questions = rows.map(parseFillBlankRow);
     res.json(questions);
   } catch (error) {
     res.status(500).json({ error: error.message });
   }
 });
 
-function tryParse(val) {
-  try { return JSON.parse(val); } catch { return val; }
-}
-
 app.post('/api/fill-blank-questions', async (req, res) => {
   try {
     const q = req.body;
     const id = q.id || String(Date.now() + Math.random());
+    const nodeSlug = normalizeNodeSlug(q.nodeSlug || q.node_slug);
+    const source = q.source || 'custom';
     await db.run(
       `INSERT OR REPLACE INTO fill_blank_questions
-       (id, category, difficulty, codeSnippet, instruction, template, answers, wordBank, explanation)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+       (id, category, difficulty, codeSnippet, instruction, template, answers, wordBank, explanation, node_slug, source)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       [
         id,
         q.category || 'general',
@@ -144,6 +401,8 @@ app.post('/api/fill-blank-questions', async (req, res) => {
         JSON.stringify(q.answers),
         JSON.stringify(q.wordBank),
         typeof q.explanation === 'object' ? JSON.stringify(q.explanation) : q.explanation,
+        nodeSlug,
+        source,
       ]
     );
     res.json({ success: true, id });
@@ -175,8 +434,8 @@ app.post('/api/history', async (req, res) => {
   try {
     const h = req.body;
     await db.run(
-      `INSERT INTO quiz_history (id, score, correct, total, date, difficulty, category)
-       VALUES (?, ?, ?, ?, ?, ?, ?)`,
+      `INSERT INTO quiz_history (id, score, correct, total, date, difficulty, category, node_slug)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
       [
         h.id || String(Date.now()),
         h.score,
@@ -184,7 +443,8 @@ app.post('/api/history', async (req, res) => {
         h.total,
         h.date || new Date().toISOString(),
         h.difficulty,
-        h.category
+        h.category,
+        normalizeNodeSlug(h.nodeSlug || h.node_slug)
       ]
     );
     res.json({ success: true });
@@ -194,7 +454,9 @@ app.post('/api/history', async (req, res) => {
 });
 
 initializeDB().then(() => {
-  app.listen(3001, () => {
-    console.log('Backend server running on http://localhost:3001');
+  const port = Number(process.env.PORT || 3001);
+  const host = process.env.HOST || '127.0.0.1';
+  app.listen(port, host, () => {
+    console.log(`Backend server running on http://${host}:${port}`);
   });
 }).catch(console.error);

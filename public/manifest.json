@@ -1,0 +1,15 @@
+{
+  "name": "QuizMasterV2",
+  "short_name": "QuizMaster",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#11111d",
+  "theme_color": "#7c3aed",
+  "icons": [
+    {
+      "src": "https://base44.com/logo_v2.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}

@@ -2,6 +2,7 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useLanguage } from '@/lib/i18n.jsx';
 import { getQuestions, saveQuizResult } from '@/lib/quizData';
+import { getActiveQuizNodeSlug, setActiveQuizNodeSlug } from '@/lib/quizNodes';
 import QuestionCard from '@/components/quiz/QuestionCard';
 import FillBlankCard from '@/components/quiz/FillBlankCard';
 import QuizProgress from '@/components/quiz/QuizProgress';
@@ -18,6 +19,7 @@ export default function Quiz() {
   const category = urlParams.get('category') || 'all';
   const count = parseInt(urlParams.get('count')) || 10;
   const timerDuration = parseInt(urlParams.get('timer')) || 30;
+  const [nodeSlug] = useState(() => setActiveQuizNodeSlug(urlParams.get('node') || getActiveQuizNodeSlug()));
 
   const [questions, setQuestions] = useState([]);
   const [currentIndex, setCurrentIndex] = useState(0);
@@ -26,14 +28,14 @@ export default function Quiz() {
   const [isAnswered, setIsAnswered] = useState(false);
 
   useEffect(() => {
-    getQuestions(difficulty, count, category).then(qs => {
+    getQuestions(difficulty, count, category, nodeSlug).then(qs => {
       if (qs.length === 0) {
         navigate('/');
         return;
       }
       setQuestions(qs);
     });
-  }, [difficulty, count, category, navigate]);
+  }, [difficulty, count, category, navigate, nodeSlug]);
 
   useEffect(() => {
     if (isAnswered || questions.length === 0) return;
@@ -87,16 +89,17 @@ export default function Quiz() {
         if (answers[i] === q.correctIndex) correct++;
       }
     });
-    const result = {
-      difficulty,
-      category,
-      total: questions.length,
-      correct,
-      score: Math.round((correct / questions.length) * 100),
-      lang,
-    };
-    saveQuizResult(result);
-    navigate(`/results?correct=${correct}&total=${questions.length}&difficulty=${difficulty}`);
+      const result = {
+        difficulty,
+        category,
+        total: questions.length,
+        correct,
+        score: Math.round((correct / questions.length) * 100),
+        lang,
+        nodeSlug,
+      };
+    saveQuizResult(result, nodeSlug);
+    navigate(`/results?correct=${correct}&total=${questions.length}&difficulty=${difficulty}&node=${encodeURIComponent(nodeSlug)}`);
   };
 
   const translateQuestion = useCallback((q) => {
