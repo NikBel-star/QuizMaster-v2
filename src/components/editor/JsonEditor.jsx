@@ -14,6 +14,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { getCategories } from '@/lib/quizCategories';
+import { validateMcqQuestionBatch } from '@/lib/questionValidation';
 
 export default function JsonEditor({ onSave, nodeSlug }) {
   const { t } = useLanguage();
@@ -96,19 +97,19 @@ export default function JsonEditor({ onSave, nodeSlug }) {
     }
     try {
       const parsed = JSON.parse(jsonText);
-      const questions = Array.isArray(parsed) ? parsed : [parsed];
-      
+      validateMcqQuestionBatch(parsed);
+
       try {
-        await saveCustomQuestionsFromJSON(questions, nodeSlug);
+        await saveCustomQuestionsFromJSON(parsed, nodeSlug);
         setCategoryCounts(await getCategoryQuestionCounts(selectedDifficulty, nodeSlug));
         setJsonText('');
         onSave?.();
-        toast.success(t('saveSuccess') || `${questions.length} question(s) saved successfully!`);
+        toast.success(t('saveSuccess') || `${parsed.length} question(s) saved successfully!`);
       } catch (err) {
-        toast.error(t('saveFail') || 'Failed to save question(s) to server');
+        toast.error(err?.message || t('saveFail') || 'Failed to save question(s)');
       }
-    } catch {
-      toast.error(t('invalidJson') || 'Invalid JSON format');
+    } catch (err) {
+      toast.error(err?.message || t('invalidJson') || 'Invalid JSON format');
     }
   };
 
@@ -158,6 +159,9 @@ export default function JsonEditor({ onSave, nodeSlug }) {
         </div>
 
         <div className="bg-[#1e1e2e] border border-border/40 rounded-2xl p-6 overflow-hidden">
+          <p className="mb-3 text-xs text-amber-300/80">
+            Keep the structure stable: <code className="font-mono text-amber-200">question</code>, <code className="font-mono text-amber-200">options</code>, <code className="font-mono text-amber-200">correctIndex</code>, and <code className="font-mono text-amber-200">explanation</code> are validated before save. <code className="font-mono text-amber-200">nodeSlug</code> is assigned automatically.
+          </p>
           <pre className="text-[13px] text-blue-300/90 whitespace-pre font-mono leading-relaxed overflow-x-auto max-h-[400px] scrollbar-thin scrollbar-thumb-white/10">
             {getDynamicExample()}
           </pre>

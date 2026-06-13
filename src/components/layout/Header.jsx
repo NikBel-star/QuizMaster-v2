@@ -18,7 +18,7 @@ export default function Header() {
   const toggleDark = () => update({ dark: !darkMode });
 
   return (
-    <header className="sticky top-0 z-50 w-full border-b border-border/40 bg-background/80 backdrop-blur-xl">
+    <header className="sticky top-0 z-50 w-full border-b border-border/10 bg-transparent backdrop-blur-md">
       <div className="max-w-lg mx-auto flex h-14 items-center justify-between px-4">
         <Link to="/" className="flex items-center gap-2 group">
           <div className="w-8 h-8 rounded-lg bg-primary/20 flex items-center justify-center group-hover:bg-primary/30 transition-colors">

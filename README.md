@@ -1,39 +1,109 @@
-**Welcome to your Base44 project** 
+# QuizMasterV2
 
-**About**
+JavaScript quiz platform with multiple quiz modes, a question editor, custom question storage, quiz history, and multi-language UI support.
 
-View and Edit  your app on [Base44.com](http://Base44.com) 
+## Overview
 
-This project contains everything you need to run your app locally.
+The app is built to help users practice JavaScript concepts through:
 
-**Edit the code in your local development environment**
+- Multiple-choice quizzes
+- Fill-in-the-blank quizzes
+- Custom question authoring
+- Quiz history tracking
+- Category and difficulty filtering
+- Theme and language switching
 
-Any change pushed to the repo will also be reflected in the Base44 Builder.
+The backend stores quiz-related data in SQLite and serves the frontend during local development.
 
-**Prerequisites:** 
+## Stack
 
-1. Clone the repository using the project's Git URL 
-2. Navigate to the project directory
-3. Install dependencies: `npm install`
-4. Create an `.env.local` file and set the right environment variables
+- React 18
+- Vite 6
+- React Router
+- TanStack Query
+- Tailwind CSS
+- Radix UI
+- Express
+- SQLite / sqlite3
+- pnpm
 
+## Prerequisites
+
+- Node.js 18 or newer
+- pnpm 8 or newer
+
+## Setup
+
+1. Clone the repository.
+2. Install dependencies:
+
+```bash
+pnpm install
 ```
-VITE_BASE44_APP_ID=your_app_id
-VITE_BASE44_APP_BASE_URL=your_backend_url
 
-e.g.
-VITE_BASE44_APP_ID=cbef744a8545c389ef439ea6
-VITE_BASE44_APP_BASE_URL=https://my-to-do-list-81bfaad7.base44.app
+3. Start the development environment:
+
+```bash
+pnpm run dev
 ```
 
-Run the app: `npm run dev`
+The dev script starts:
 
-**Publish your changes**
+- the Express backend on `http://127.0.0.1:3001`
+- the Vite frontend on `http://127.0.0.1:5173`
 
-Open [Base44.com](http://Base44.com) and click on Publish.
+## Available Scripts
 
-**Docs & Support**
+```bash
+pnpm run dev
+```
 
-Documentation: [https://docs.base44.com/Integrations/Using-GitHub](https://docs.base44.com/Integrations/Using-GitHub)
+Starts both the backend and frontend in development mode.
 
-Support: [https://app.base44.com/support](https://app.base44.com/support)
+```bash
+pnpm run start:backend
+```
+
+Runs only the Express backend.
+
+```bash
+pnpm run start
+```
+
+Alias for `pnpm run dev`.
+
+```bash
+pnpm run build
+```
+
+Builds the frontend for production.
+
+```bash
+pnpm run preview
+```
+
+Previews the production build locally and starts the backend on `http://127.0.0.1:3001` so `/api/*` requests resolve correctly.
+
+```bash
+pnpm run lint
+```
+
+Runs ESLint.
+
+```bash
+pnpm run lint:fix
+```
+
+Runs ESLint and fixes what it can automatically.
+
+```bash
+pnpm run typecheck
+```
+
+Runs TypeScript checking through `jsconfig.json`.
+
+## Project Notes
+
+- The backend defaults to `HOST=127.0.0.1` and `PORT=3001`, but both can be overridden with environment variables.
+- SQLite data is stored in `database.sqlite` at the project root.
+- The app uses local storage for some quiz settings and custom content.

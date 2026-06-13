@@ -1,5 +1,6 @@
 import { getActiveQuizNodeSlug, normalizeQuizNodeSlug } from './quizNodes.js';
 import { getCategories } from './quizCategories.js';
+import { validateMcqQuestionBatch, validateMcqQuestion } from './questionValidation.js';
 
 export const defaultQuestions = {
   beginner: [
@@ -1095,7 +1096,16 @@ const readLocalCustomQuestions = () => {
     const raw = window.localStorage.getItem(CUSTOM_QUESTIONS_STORAGE_KEY);
     if (!raw) return [];
     const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) ? parsed : [];
+    if (!Array.isArray(parsed)) return [];
+    return parsed.filter((question, index) => {
+      try {
+        validateMcqQuestion(question, index);
+        return true;
+      } catch (error) {
+        console.warn('Skipping invalid custom MCQ question from storage:', error.message);
+        return false;
+      }
+    });
   } catch {
     return [];
   }
@@ -1227,6 +1237,7 @@ export async function getCategoryQuestionCounts(difficulty, nodeSlug = getActive
 
 export async function saveCustomQuestion(question, nodeSlug = getActiveQuizNodeSlug()) {
   const resolvedNode = resolveNodeSlug(nodeSlug);
+  validateMcqQuestion(question);
   const payload = { ...question, nodeSlug: resolvedNode, source: 'custom' };
   const local = readLocalCustomQuestions().filter((item) => String(item.id) !== String(payload.id));
   writeLocalCustomQuestions([
@@ -1255,6 +1266,7 @@ export async function saveCustomQuestion(question, nodeSlug = getActiveQuizNodeS
 }
 
 export async function saveCustomQuestionsFromJSON(questions, nodeSlug = getActiveQuizNodeSlug()) {
+  validateMcqQuestionBatch(questions);
   for (const q of questions) {
     await saveCustomQuestion({ ...q, id: String(Date.now() + Math.random()) }, nodeSlug);
   }

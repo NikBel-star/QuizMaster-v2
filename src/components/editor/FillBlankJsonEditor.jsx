@@ -7,6 +7,7 @@ import {
   getCustomFillBlankQuestions,
   deleteCustomFillBlankQuestion,
 } from '@/lib/fillBlankData';
+import { validateFillBlankQuestionBatch } from '@/lib/questionValidation';
 import {
   Select,
   SelectContent,
@@ -103,28 +104,6 @@ export default function FillBlankJsonEditor({ onSave, nodeSlug }) {
     };
   }, [selectedDifficulty, nodeSlug]);
 
-  const validate = (parsed) => {
-    const required = ['template', 'answers', 'wordBank', 'instruction'];
-    if (!Array.isArray(parsed)) return 'JSON must be an array of questions.';
-    for (let i = 0; i < parsed.length; i++) {
-      const q = parsed[i];
-      for (const field of required) {
-        if (!q[field]) return `Question ${i + 1}: missing required field "${field}".`;
-        if (field === 'instruction' && typeof q[field] === 'object') {
-          if (!q[field].en) return `Question ${i + 1}: instruction object must have "en" key.`;
-        }
-      }
-      if (!Array.isArray(q.answers)) return `Question ${i + 1}: "answers" must be an array.`;
-      if (!Array.isArray(q.wordBank)) return `Question ${i + 1}: "wordBank" must be an array.`;
-      for (const ans of q.answers) {
-        if (!q.wordBank.includes(ans)) {
-          return `Question ${i + 1}: answer "${ans}" not found in wordBank.`;
-        }
-      }
-    }
-    return null;
-  };
-
   const handleSave = async () => {
     setError('');
     setSuccess('');
@@ -135,8 +114,12 @@ export default function FillBlankJsonEditor({ onSave, nodeSlug }) {
       setError('Invalid JSON — please check syntax.');
       return;
     }
-    const validationError = validate(parsed);
-    if (validationError) { setError(validationError); return; }
+    try {
+      validateFillBlankQuestionBatch(parsed);
+    } catch (validationError) {
+      setError(validationError.message);
+      return;
+    }
 
     for (const q of parsed) {
       await saveCustomFillBlankQuestion({
@@ -210,6 +193,9 @@ export default function FillBlankJsonEditor({ onSave, nodeSlug }) {
 
       {/* Code Area */}
       <div className="rounded-2xl border border-violet-500/20 bg-[#0d1117] p-4 shadow-inner">
+        <p className="mb-3 text-xs text-violet-300/80">
+          Stable fields stay fixed: <code className="font-mono text-violet-200">template</code>, <code className="font-mono text-violet-200">answers</code>, <code className="font-mono text-violet-200">wordBank</code>, and <code className="font-mono text-violet-200">instruction</code> are checked before save. <code className="font-mono text-violet-200">nodeSlug</code> is handled automatically.
+        </p>
         <pre className="text-xs font-mono text-blue-300/90 overflow-x-auto leading-relaxed whitespace-pre">
           {getDynamicExample()}
         </pre>

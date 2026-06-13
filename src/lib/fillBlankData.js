@@ -1,4 +1,5 @@
 import { getActiveQuizNodeSlug, normalizeQuizNodeSlug } from './quizNodes.js';
+import { validateFillBlankQuestion } from './questionValidation.js';
 
 const CUSTOM_FILL_BLANK_STORAGE_KEY = 'quiz_custom_fill_blank_v1';
 
@@ -10,7 +11,16 @@ const readLocalCustomFillBlankQuestions = () => {
     const raw = window.localStorage.getItem(CUSTOM_FILL_BLANK_STORAGE_KEY);
     if (!raw) return [];
     const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) ? parsed : [];
+    if (!Array.isArray(parsed)) return [];
+    return parsed.filter((question, index) => {
+      try {
+        validateFillBlankQuestion(question, index);
+        return true;
+      } catch (error) {
+        console.warn('Skipping invalid custom fill-blank question from storage:', error.message);
+        return false;
+      }
+    });
   } catch {
     return [];
   }
@@ -415,6 +425,7 @@ export async function getBuiltInFillBlankQuestions(nodeSlug = getActiveQuizNodeS
 
 export async function saveCustomFillBlankQuestion(question, nodeSlug = getActiveQuizNodeSlug()) {
   const resolvedNode = resolveNodeSlug(nodeSlug);
+  validateFillBlankQuestion(question);
   const payload = { ...question, nodeSlug: resolvedNode, source: 'custom' };
   const local = readLocalCustomFillBlankQuestions().filter((item) => String(item.id) !== String(payload.id));
   writeLocalCustomFillBlankQuestions([...local, payload]);

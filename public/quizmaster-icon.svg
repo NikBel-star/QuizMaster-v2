@@ -1,0 +1,18 @@
+<svg width="512" height="512" viewBox="0 0 512 512" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="title desc">
+  <title id="title">Quiz Master icon</title>
+  <desc id="desc">A quiz-themed badge with a question mark.</desc>
+  <defs>
+    <linearGradient id="bg" x1="96" y1="80" x2="416" y2="432" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#111827"/>
+      <stop offset="1" stop-color="#312E81"/>
+    </linearGradient>
+    <linearGradient id="accent" x1="168" y1="144" x2="344" y2="360" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#F8FAFC"/>
+      <stop offset="1" stop-color="#C7D2FE"/>
+    </linearGradient>
+  </defs>
+  <rect x="40" y="40" width="432" height="432" rx="112" fill="url(#bg)"/>
+  <path d="M176 148c0-14 11-26 25-26h83c36 0 65 29 65 65 0 26-15 49-38 60l-38 18c-13 6-21 19-21 34v16" stroke="url(#accent)" stroke-width="34" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="256" cy="360" r="22" fill="url(#accent)"/>
+  <circle cx="256" cy="256" r="176" stroke="rgba(255,255,255,0.08)" stroke-width="8"/>
+</svg>

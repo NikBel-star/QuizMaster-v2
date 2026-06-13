@@ -7,7 +7,7 @@
   "theme_color": "#7c3aed",
   "icons": [
     {
-      "src": "https://base44.com/logo_v2.svg",
+      "src": "/quizmaster-icon.svg",
       "sizes": "any",
       "type": "image/svg+xml"
     }
