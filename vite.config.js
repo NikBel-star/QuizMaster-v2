@@ -9,8 +9,8 @@ const __dirname = path.dirname(__filename)
 // https://vite.dev/config/
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), '')
-  const host = env.HOST || '127.0.0.1'
-  const port = env.PORT || 3001
+  const host = process.env.HOST || env.HOST || '127.0.0.1'
+  const port = Number(process.env.PORT) || Number(env.PORT) || 3001
 
   return {
     plugins: [
