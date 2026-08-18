@@ -6,6 +6,7 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 import { defaultQuestions, CATEGORIES } from './src/lib/quizData.js';
 import { fillBlankQuestions } from './src/lib/fillBlankData.js';
+import compression from 'compression';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -13,10 +14,7 @@ const __dirname = path.dirname(__filename);
 const app = express();
 app.use(cors());
 app.use(express.json());
-
-app.get('/', (req, res) => {
-  res.send('Backend server is running! 🚀');
-});
+app.use(compression());
 
 let db;
 
@@ -164,7 +162,7 @@ async function seedBuiltInCategories() {
 
 async function initializeDB() {
   db = await open({
-    filename: path.join(__dirname, 'database.sqlite'),
+    filename: process.env.DB_PATH || path.join(__dirname, 'database.sqlite'),
     driver: sqlite3.Database
   });
 
@@ -451,6 +449,23 @@ app.post('/api/history', async (req, res) => {
   } catch (error) {
     res.status(500).json({ error: error.message });
   }
+});
+
+app.get('/health', async (req, res) => {
+  try {
+    await db.get('SELECT 1');
+    res.json({ status: 'ok', db: 'connected' });
+  } catch (error) {
+    res.status(503).json({ status: 'error', db: 'unreachable' });
+  }
+});
+
+// Static frontend (built dist/) + SPA fallback for client-side routing.
+const distDir = path.join(__dirname, 'dist');
+app.use(express.static(distDir));
+app.use((req, res, next) => {
+  if (req.method !== 'GET' || req.path.startsWith('/api')) return next();
+  res.sendFile(path.join(distDir, 'index.html'));
 });
 
 initializeDB().then(() => {
