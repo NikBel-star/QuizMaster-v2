@@ -14,7 +14,8 @@ Entrypoints:
 
 Persistence:
 - SQLite via the `sqlite`/`sqlite3` modules. The DB file is `database.sqlite`
-  at the repo root and is git-tracked (a mutable, binary-changing path).
+  at the repo root, gitignored (not tracked) and self-seeding builtin content
+  on first run; the path is overridable via the `DB_PATH` env var.
 - Non-DB user state lives in browser localStorage keys: `quiz_nodes_v1`,
   `quiz_active_node_v1`, `quiz_categories_v1`, `app-theme`.
 - Questions, categories, and history are node-scoped via `node_slug`.
@@ -24,15 +25,19 @@ Run `pnpm dev` and both processes start locally. The frontend reaches the
 backend only through the Vite proxy in `vite.config.js` (`/api ->
 127.0.0.1:3001`), so the backend must be on `3001` during dev.
 
+Config precedence: shell env > `.env` > defaults for `HOST`/`PORT`/`DB_PATH`
+(see `server.js` dotenv loading and `vite.config.js` `loadEnv`).
+
 Notable dormant dependencies: Stripe SDK packages (`@stripe/*`) are installed
 but not wired into any code. There is no authentication layer yet (no
 login/session anywhere).
 
 ## 1. Project Layout
 
-- Package manager: pnpm (scripts use pnpm). Mismatch: `package-lock.json`
-  (npm) is present and no `pnpm-lock.yaml` exists. No version pinned.
-- Runtime: Node 18+ (per README). Not pinned in `engines`/`.nvmrc`.
+- Package manager: pnpm (scripts use pnpm). The only lockfile is
+  `pnpm-lock.yaml`; `packageManager: pnpm@10.15.0` is pinned in `package.json`.
+- Runtime: Node 18+, pinned via `"engines": { "node": ">=18", "pnpm": ">=9" }`
+  in `package.json`. No `.nvmrc`.
 - Monorepo: No.
 - Task runner: None (no turbo/nx).
 
@@ -55,7 +60,9 @@ login/session anywhere).
 - Language: JavaScript/JSX (config files are JS). `pnpm typecheck` runs
   `tsc -p ./jsconfig.json` with `checkJs: false`, so it does NOT type-check
   files — treat it as a config sanity pass, not real type checking.
-- Path alias: `@/* -> ./src/*` (`jsconfig.json` and `vite.config.js`).
+- Path alias: `@/* -> ./src/*` (`jsconfig.json` and `vite.config.js`). It
+  resolves in Vite/tsc only — NOT in plain Node (see the server.js gotcha in
+  §4 and §6).
 - Naming: React components are PascalCase in both file and component name
   (`QuestionCard.jsx`, `AppLayout.jsx`); page views PascalCase (`src/pages`);
   libs/hooks camelCase (`quizData.js`, `useTheme.js`).
@@ -68,23 +75,30 @@ login/session anywhere).
 ## 4. Project Conventions
 
 - No internal workspace packages. Shared app code lives in `src/lib` (data +
-  pure helpers) and shadcn-style components in `src/components/ui`.
+  pure helpers + composition), in `src/api` (client fetch layer, see below),
+  and shadcn-style components in `src/components/ui`.
 - Imports: app code uses the `@/` alias (e.g. `import App from '@/App.jsx'`);
-  intra-folder code uses relative imports.
-- Folder structure: `src/pages` (route views), `src/components/{layout,quiz,
-  editor,settings,common,ui}`, `src/lib` (data/helpers), `src/hooks`,
-  `src/utils`.
-- `src/api` is empty and `src/utils` has no real use yet; `src/lib` is excluded
-  from both eslint and the jsconfig include — do not expect lint/typecheck to
-  cover it.
+  intra-folder code uses relative imports. Code reachable from `server.js`
+  (plain Node ESM) must use relative imports with `.js` extensions — `@/`
+  is not resolvable outside Vite.
+- Folder structure: `src/api` (client fetch layer), `src/pages` (route views),
+  `src/components/{layout,quiz,editor,settings,common,ui}`, `src/lib`
+  (data/helpers), `src/hooks`, `src/utils`.
+- `src/api` (filled in Phase 2b) holds all `/api/*` fetch logic:
+  `src/api/{client/httpClient.js, quiz.js, history.js, categories.js}`.
+  `src/utils` has no real use yet. `src/lib` is excluded from both eslint and
+  the jsconfig include; `src/api` is linted (eslint) but excluded from the
+  jsconfig include — lint covers the api layer, typecheck covers neither.
 - Data model: everything is node-scoped (`node_slug`); categories are scoped
-  per node and defined in `src/lib/quizCategories.js`; active node handled in
-  `src/lib/quizNodes.js`.
+  per node with constants in `src/lib/quizCategories.js` (data) and API access
+  via `src/api/categories.js`; active node handled in `src/lib/quizNodes.js`.
 - Localization: `src/lib/i18n.jsx` defines en/ka/ru strings.
 
 ## 5. Agent Conventions
 
 No repo-local custom agents are defined yet (no `.opencode/` present).
+Project skills live in `.agents/skills/` (e.g. `opencode/SKILL.md` — the
+locked architecture blueprint).
 
 - Commit convention: All git commits must be delegated to @git-commit. Never
   run git commit directly. @git-commit produces structured commit messages and
@@ -109,6 +123,11 @@ No repo-local custom agents are defined yet (no `.opencode/` present).
   `127.0.0.1:3001` — all `/api` calls go through the dev proxy and will fail
   otherwise.
 - Do not assume `pnpm start` is a prod server: it is the dev alias
-  (concurrently backend + Vite). `server.js` does not yet serve the built
-  `dist/`, so `vite build` + `node server.js` does not serve the frontend.
+  (concurrently backend + Vite). For production, run `pnpm build` then
+  `node server.js` — it serves the built `dist/` with an SPA fallback
+  (non-`/api` GET -> `index.html`).
+- Do not put fetch/API logic back into `src/lib` — all `/api/*` calls live in
+  `src/api/` only; `src/lib` is data + pure helpers + composition.
+- Do not use `@/` alias imports in code reachable from `server.js` (Node ESM
+  has no alias resolver) — use relative `.js` paths there.
 - Do not delete `plan-docs/production-launch-plan.md` (production roadmap).
