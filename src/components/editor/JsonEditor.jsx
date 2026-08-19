@@ -13,7 +13,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { getCategories } from '@/lib/quizCategories';
+import { getCategories } from '@/api/categories';
 import { validateMcqQuestionBatch } from '@/lib/questionValidation';
 
 export default function JsonEditor({ onSave, nodeSlug }) {

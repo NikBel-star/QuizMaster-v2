@@ -1,7 +1,7 @@
 import React from 'react';
 import { useLanguage } from '@/lib/i18n.jsx';
-import { deleteCustomQuestion } from '@/lib/quizData';
-import { deleteCustomFillBlankQuestion } from '@/lib/fillBlankData';
+import { deleteCustomQuestion } from '@/api/quiz';
+import { deleteCustomFillBlankQuestion } from '@/api/quiz';
 import { X, Code2, ListTodo } from 'lucide-react';
 import { cn } from '@/lib/utils';
 

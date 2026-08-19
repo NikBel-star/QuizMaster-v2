@@ -6,7 +6,7 @@ import {
   saveCustomFillBlankQuestion,
   getCustomFillBlankQuestions,
   deleteCustomFillBlankQuestion,
-} from '@/lib/fillBlankData';
+} from '@/api/quiz';
 import { validateFillBlankQuestionBatch } from '@/lib/questionValidation';
 import {
   Select,
@@ -17,7 +17,7 @@ import {
 } from "@/components/ui/select";
 import { getCategoryQuestionCounts } from '@/lib/quizData';
 import { useLanguage } from '@/lib/i18n.jsx';
-import { getCategories } from '@/lib/quizCategories';
+import { getCategories } from '@/api/categories';
 
 export default function FillBlankJsonEditor({ onSave, nodeSlug }) {
   const { t } = useLanguage();

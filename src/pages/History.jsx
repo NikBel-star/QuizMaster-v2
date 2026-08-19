@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useLanguage } from '@/lib/i18n.jsx';
-import { getQuizHistory } from '@/lib/quizData';
+import { getQuizHistory } from '@/api/history';
 import { Button } from '@/components/ui/button';
 import { ArrowLeft, Trophy, Calendar } from 'lucide-react';
 import { format } from 'date-fns';

@@ -8,7 +8,7 @@ import QuizProgress from '@/components/quiz/QuizProgress';
 import { Button } from '@/components/ui/button';
 import { ArrowLeft, ArrowRight } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { saveQuizResult } from '@/lib/quizData';
+import { saveQuizResult } from '@/api/history';
 
 export default function FillBlankQuiz() {
   const { lang } = useLanguage();

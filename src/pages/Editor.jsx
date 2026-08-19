@@ -1,7 +1,7 @@
 import React, { useState, useCallback, useEffect, useMemo } from 'react';
 import { useLanguage } from '@/lib/i18n.jsx';
-import { getCustomQuestions, getBuiltInMcqQuestions } from '@/lib/quizData';
-import { getBuiltInFillBlankQuestions, getCustomFillBlankQuestions } from '@/lib/fillBlankData';
+import { getCustomQuestions, getBuiltInMcqQuestions } from '@/api/quiz';
+import { getBuiltInFillBlankQuestions, getCustomFillBlankQuestions } from '@/api/quiz';
 import JsonEditor from '@/components/editor/JsonEditor';
 import FillBlankJsonEditor from '@/components/editor/FillBlankJsonEditor';
 import QuestionsList from '@/components/editor/QuestionsList';
@@ -9,7 +9,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { motion } from 'framer-motion';
 import { ensureQuizNodeDefaults, getActiveQuizNodeSlug, setActiveQuizNodeSlug } from '@/lib/quizNodes';
-import { getCategories } from '@/lib/quizCategories';
+import { getCategories } from '@/api/categories';
 
 export default function Editor() {
   const { t } = useLanguage();

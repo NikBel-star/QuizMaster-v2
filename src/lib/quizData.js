@@ -1,6 +1,7 @@
 import { getActiveQuizNodeSlug, normalizeQuizNodeSlug } from './quizNodes.js';
-import { getCategories } from './quizCategories.js';
-import { validateMcqQuestionBatch, validateMcqQuestion } from './questionValidation.js';
+import { validateMcqQuestionBatch } from './questionValidation.js';
+import { getCustomQuestions, getBuiltInMcqQuestions, getCustomFillBlankQuestions, getBuiltInFillBlankQuestions, saveCustomQuestion } from '../api/quiz.js';
+import { getCategories } from '../api/categories.js';
 
 export const defaultQuestions = {
   beginner: [
@@ -1086,46 +1087,6 @@ export const defaultQuestions = {
   ]
 };
 
-const CUSTOM_QUESTIONS_STORAGE_KEY = 'quiz_custom_questions_v1';
-
-const isBrowser = () => typeof window !== 'undefined' && typeof window.localStorage !== 'undefined';
-
-const readLocalCustomQuestions = () => {
-  if (!isBrowser()) return [];
-  try {
-    const raw = window.localStorage.getItem(CUSTOM_QUESTIONS_STORAGE_KEY);
-    if (!raw) return [];
-    const parsed = JSON.parse(raw);
-    if (!Array.isArray(parsed)) return [];
-    return parsed.filter((question, index) => {
-      try {
-        validateMcqQuestion(question, index);
-        return true;
-      } catch (error) {
-        console.warn('Skipping invalid custom MCQ question from storage:', error.message);
-        return false;
-      }
-    });
-  } catch {
-    return [];
-  }
-};
-
-const writeLocalCustomQuestions = (questions) => {
-  if (!isBrowser()) return questions;
-  window.localStorage.setItem(CUSTOM_QUESTIONS_STORAGE_KEY, JSON.stringify(questions));
-  return questions;
-};
-
-const mergeById = (items) => {
-  const byId = new Map();
-  for (const item of items) {
-    if (!item?.id) continue;
-    byId.set(String(item.id), item);
-  }
-  return Array.from(byId.values());
-};
-
 const resolveNodeSlug = (nodeSlug) => normalizeQuizNodeSlug(nodeSlug || getActiveQuizNodeSlug());
 
 const matchesDifficulty = (q, difficulty) => difficulty === 'all' || q.difficulty === difficulty;
@@ -1141,58 +1102,6 @@ const isAllowedCategory = (question, allowedCategories) => {
   if (!question?.category) return false;
   return allowedCategories.has(question.category);
 };
-
-export async function getCustomQuestions(nodeSlug = getActiveQuizNodeSlug()) {
-  const resolvedNode = resolveNodeSlug(nodeSlug);
-  const local = readLocalCustomQuestions().filter((item) => normalizeQuizNodeSlug(item.nodeSlug || item.node_slug || resolvedNode) === resolvedNode);
-  try {
-    const res = await fetch(`/api/questions?nodeSlug=${encodeURIComponent(resolvedNode)}&source=custom`);
-    if (res.ok) {
-      const remote = await res.json();
-      return mergeById([...local, ...remote]).filter((item) => normalizeQuizNodeSlug(item.nodeSlug || item.node_slug || resolvedNode) === resolvedNode);
-    }
-  } catch (e) {
-    console.error(e);
-  }
-  return local;
-}
-
-export async function getBuiltInMcqQuestions(difficulty = 'all', nodeSlug = getActiveQuizNodeSlug()) {
-  try {
-    const res = await fetch(`/api/questions?nodeSlug=${encodeURIComponent(resolveNodeSlug(nodeSlug))}&source=builtin`);
-    if (!res.ok) return [];
-    const questions = await res.json();
-    return questions
-      .filter((q) => matchesDifficulty(q, difficulty))
-      .map((q) => ({ ...q, type: 'mcq', isBuiltIn: true }));
-  } catch (e) {
-    console.error(e);
-    return [];
-  }
-}
-
-export async function getCustomFillBlankQuestions(nodeSlug = getActiveQuizNodeSlug()) {
-  try {
-    const res = await fetch(`/api/fill-blank-questions?nodeSlug=${encodeURIComponent(resolveNodeSlug(nodeSlug))}&source=custom`);
-    if (!res.ok) return [];
-    return await res.json();
-  } catch (e) {
-    console.error(e);
-    return [];
-  }
-}
-
-export async function getBuiltInFillBlankQuestions(nodeSlug = getActiveQuizNodeSlug()) {
-  try {
-    const res = await fetch(`/api/fill-blank-questions?nodeSlug=${encodeURIComponent(resolveNodeSlug(nodeSlug))}&source=builtin`);
-    if (!res.ok) return [];
-    const questions = await res.json();
-    return questions.map((q) => ({ ...q, type: 'fill-blank', isBuiltIn: true }));
-  } catch (e) {
-    console.error(e);
-    return [];
-  }
-}
 
 export async function getQuestions(difficulty, count, category = 'all', nodeSlug = getActiveQuizNodeSlug()) {
   const resolvedNode = resolveNodeSlug(nodeSlug);
@@ -1235,73 +1144,10 @@ export async function getCategoryQuestionCounts(difficulty, nodeSlug = getActive
   return counts;
 }
 
-export async function saveCustomQuestion(question, nodeSlug = getActiveQuizNodeSlug()) {
-  const resolvedNode = resolveNodeSlug(nodeSlug);
-  validateMcqQuestion(question);
-  const payload = { ...question, nodeSlug: resolvedNode, source: 'custom' };
-  const local = readLocalCustomQuestions().filter((item) => String(item.id) !== String(payload.id));
-  writeLocalCustomQuestions([
-    ...local,
-    payload,
-  ]);
-
-  try {
-    const res = await fetch('/api/questions', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(payload)
-    });
-
-    if (res.ok) {
-      const saved = await res.json().catch(() => payload);
-      const synced = mergeById([
-        ...readLocalCustomQuestions().filter((item) => String(item.id) !== String(saved.id)),
-        { ...payload, ...saved, nodeSlug: resolvedNode },
-      ]);
-      writeLocalCustomQuestions(synced);
-    }
-  } catch (e) {
-    console.error("Failed to save", e);
-  }
-}
-
 export async function saveCustomQuestionsFromJSON(questions, nodeSlug = getActiveQuizNodeSlug()) {
   validateMcqQuestionBatch(questions);
   for (const q of questions) {
     await saveCustomQuestion({ ...q, id: String(Date.now() + Math.random()) }, nodeSlug);
-  }
-}
-
-export async function deleteCustomQuestion(id) {
-  const next = readLocalCustomQuestions().filter((item) => String(item.id) !== String(id));
-  writeLocalCustomQuestions(next);
-  try {
-    await fetch('/api/questions/' + id, { method: 'DELETE' });
-  } catch (e) {
-    console.error("Failed to delete", e);
-  }
-}
-
-export async function getQuizHistory() {
-  try {
-    const res = await fetch('/api/history');
-    if (!res.ok) return [];
-    return await res.json();
-  } catch (e) {
-    console.error(e);
-    return [];
-  }
-}
-
-export async function saveQuizResult(result, nodeSlug = getActiveQuizNodeSlug()) {
-  try {
-    await fetch('/api/history', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ ...result, nodeSlug: resolveNodeSlug(nodeSlug) })
-    });
-  } catch (e) {
-    console.error("Failed to save result", e);
   }
 }
 

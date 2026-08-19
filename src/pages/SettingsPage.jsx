@@ -11,7 +11,8 @@ import ThemeCustomizer from '@/components/settings/ThemeCustomizer';
 import { deleteQuizNode, ensureQuizNodeDefaults, getActiveQuizNodeSlug, normalizeQuizNodeSlug, setActiveQuizNodeSlug, upsertQuizNode } from '@/lib/quizNodes';
 import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
-import { deleteCategory, getCategories, saveCategory, normalizeCategorySlug } from '@/lib/quizCategories';
+import { deleteCategory, getCategories, saveCategory } from '@/api/categories';
+import { normalizeCategorySlug } from '@/lib/quizCategories';
 
 export default function SettingsPage() {
   const { t, lang, changeLang } = useLanguage();

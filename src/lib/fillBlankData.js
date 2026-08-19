@@ -1,45 +1,5 @@
-import { getActiveQuizNodeSlug, normalizeQuizNodeSlug } from './quizNodes.js';
-import { validateFillBlankQuestion } from './questionValidation.js';
-
-const CUSTOM_FILL_BLANK_STORAGE_KEY = 'quiz_custom_fill_blank_v1';
-
-const isBrowser = () => typeof window !== 'undefined' && typeof window.localStorage !== 'undefined';
-
-const readLocalCustomFillBlankQuestions = () => {
-  if (!isBrowser()) return [];
-  try {
-    const raw = window.localStorage.getItem(CUSTOM_FILL_BLANK_STORAGE_KEY);
-    if (!raw) return [];
-    const parsed = JSON.parse(raw);
-    if (!Array.isArray(parsed)) return [];
-    return parsed.filter((question, index) => {
-      try {
-        validateFillBlankQuestion(question, index);
-        return true;
-      } catch (error) {
-        console.warn('Skipping invalid custom fill-blank question from storage:', error.message);
-        return false;
-      }
-    });
-  } catch {
-    return [];
-  }
-};
-
-const writeLocalCustomFillBlankQuestions = (questions) => {
-  if (!isBrowser()) return questions;
-  window.localStorage.setItem(CUSTOM_FILL_BLANK_STORAGE_KEY, JSON.stringify(questions));
-  return questions;
-};
-
-const mergeById = (items) => {
-  const byId = new Map();
-  for (const item of items) {
-    if (!item?.id) continue;
-    byId.set(String(item.id), item);
-  }
-  return Array.from(byId.values());
-};
+import { getActiveQuizNodeSlug } from './quizNodes.js';
+import { getCustomFillBlankQuestions, getBuiltInFillBlankQuestions } from '../api/quiz.js';
 
 export const fillBlankQuestions = {
   beginner: [
@@ -392,73 +352,7 @@ export const fillBlankQuestions = {
   ],
 };
 
-const resolveNodeSlug = (nodeSlug) => normalizeQuizNodeSlug(nodeSlug || getActiveQuizNodeSlug());
-
 const matchesDifficulty = (q, difficulty) => difficulty === 'all' || q.difficulty === difficulty;
-
-export async function getCustomFillBlankQuestions(nodeSlug = getActiveQuizNodeSlug()) {
-  const resolvedNode = resolveNodeSlug(nodeSlug);
-  const local = readLocalCustomFillBlankQuestions().filter((item) => normalizeQuizNodeSlug(item.nodeSlug || item.node_slug || resolvedNode) === resolvedNode);
-  try {
-    const res = await fetch(`/api/fill-blank-questions?nodeSlug=${encodeURIComponent(resolvedNode)}&source=custom`);
-    if (res.ok) {
-      const remote = await res.json();
-      return mergeById([...local, ...remote]).filter((item) => normalizeQuizNodeSlug(item.nodeSlug || item.node_slug || resolvedNode) === resolvedNode);
-    }
-  } catch (e) {
-    console.error(e);
-  }
-  return local;
-}
-
-export async function getBuiltInFillBlankQuestions(nodeSlug = getActiveQuizNodeSlug()) {
-  try {
-    const res = await fetch(`/api/fill-blank-questions?nodeSlug=${encodeURIComponent(resolveNodeSlug(nodeSlug))}&source=builtin`);
-    if (!res.ok) return [];
-    const questions = await res.json();
-    return questions.map((q) => ({ ...q, type: 'fill-blank', isBuiltIn: true }));
-  } catch (e) {
-    console.error(e);
-    return [];
-  }
-}
-
-export async function saveCustomFillBlankQuestion(question, nodeSlug = getActiveQuizNodeSlug()) {
-  const resolvedNode = resolveNodeSlug(nodeSlug);
-  validateFillBlankQuestion(question);
-  const payload = { ...question, nodeSlug: resolvedNode, source: 'custom' };
-  const local = readLocalCustomFillBlankQuestions().filter((item) => String(item.id) !== String(payload.id));
-  writeLocalCustomFillBlankQuestions([...local, payload]);
-
-  try {
-    const res = await fetch('/api/fill-blank-questions', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(payload),
-    });
-
-    if (res.ok) {
-      const saved = await res.json().catch(() => payload);
-      const synced = mergeById([
-        ...readLocalCustomFillBlankQuestions().filter((item) => String(item.id) !== String(saved.id)),
-        { ...payload, ...saved, nodeSlug: resolvedNode },
-      ]);
-      writeLocalCustomFillBlankQuestions(synced);
-    }
-  } catch (e) {
-    console.error('Failed to save fill-blank question', e);
-  }
-}
-
-export async function deleteCustomFillBlankQuestion(id) {
-  const next = readLocalCustomFillBlankQuestions().filter((item) => String(item.id) !== String(id));
-  writeLocalCustomFillBlankQuestions(next);
-  try {
-    await fetch(`/api/fill-blank-questions/${id}`, { method: 'DELETE' });
-  } catch (e) {
-    console.error('Failed to delete fill-blank question', e);
-  }
-}
 
 export async function getFillBlankQuestions(difficulty, count, nodeSlug = getActiveQuizNodeSlug()) {
   const [customQs, builtInQs] = await Promise.all([

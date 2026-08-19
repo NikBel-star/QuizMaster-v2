@@ -1,7 +1,8 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useLanguage } from '@/lib/i18n.jsx';
-import { getQuestions, saveQuizResult } from '@/lib/quizData';
+import { getQuestions } from '@/lib/quizData';
+import { saveQuizResult } from '@/api/history';
 import { getActiveQuizNodeSlug, setActiveQuizNodeSlug } from '@/lib/quizNodes';
 import QuestionCard from '@/components/quiz/QuestionCard';
 import FillBlankCard from '@/components/quiz/FillBlankCard';

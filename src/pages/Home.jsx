@@ -4,7 +4,7 @@ import { useLanguage } from '@/lib/i18n.jsx';
 import { Crosshair, Sparkles, History, PenTool } from 'lucide-react';
 import { getCategoryQuestionCounts, getQuestionPoolCount } from '@/lib/quizData';
 import { ensureQuizNodeDefaults, getActiveQuizNodeSlug, setActiveQuizNodeSlug } from '@/lib/quizNodes';
-import { getCategories } from '@/lib/quizCategories';
+import { getCategories } from '@/api/categories';
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Slider } from '@/components/ui/slider';
