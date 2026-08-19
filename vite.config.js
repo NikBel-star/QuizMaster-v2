@@ -30,14 +30,6 @@ export default defineConfig(({ mode }) => {
               return 'ui-vendor'
             }
 
-            if (id.includes('/recharts/') || id.includes('/react-markdown/') || id.includes('/react-quill/')) {
-              return 'content-vendor'
-            }
-
-            if (id.includes('/three/') || id.includes('/react-leaflet/')) {
-              return 'viz-vendor'
-            }
-
             if (id.includes('/@stripe/')) {
               return 'stripe-vendor'
             }
