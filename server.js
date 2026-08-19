@@ -8,6 +8,7 @@ import { fileURLToPath } from 'url';
 import { defaultQuestions, CATEGORIES } from './src/lib/quizData.js';
 import { fillBlankQuestions } from './src/lib/fillBlankData.js';
 import compression from 'compression';
+import { clerkMiddleware, requireAuth, getAuth } from '@clerk/express';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -16,6 +17,22 @@ const app = express();
 app.use(cors());
 app.use(express.json());
 app.use(compression());
+
+// Clerk is optional at runtime. With CLERK_SECRET_KEY configured the session
+// middleware is mounted (auth-optional; requireAuthOrReject is applied per-route on
+// AUTH endpoints below). Without keys the app runs in anonymous/local-first
+// mode: protected routes stay guarded (401) so the client falls back to its
+// localStorage state — matching the Phase 2 fail-safe design.
+const CLERK_ENABLED = Boolean(process.env.CLERK_SECRET_KEY);
+if (CLERK_ENABLED) {
+  app.use(clerkMiddleware());
+}
+
+// Per-route guard for AUTH endpoints. With Clerk mounted it delegates to
+// requireAuthOrReject; without keys it rejects with 401 (anonymous fallback).
+const requireAuthOrReject = CLERK_ENABLED
+  ? requireAuth()
+  : (req, res) => res.status(401).json({ error: 'Authentication required' });
 
 let db;
 
@@ -225,6 +242,7 @@ async function initializeDB() {
   await ensureColumn('fill_blank_questions', 'node_slug', "node_slug TEXT DEFAULT 'javascript'");
   await ensureColumn('fill_blank_questions', 'source', "source TEXT DEFAULT 'custom'");
   await ensureColumn('quiz_history', 'node_slug', "node_slug TEXT DEFAULT 'javascript'");
+  await ensureColumn('quiz_history', 'user_id', "user_id TEXT DEFAULT ''");
 
   await seedBuiltInCategories();
   await seedBuiltInQuestions();
@@ -261,7 +279,7 @@ app.get('/api/categories', async (req, res) => {
   }
 });
 
-app.post('/api/categories', async (req, res) => {
+app.post('/api/categories', requireAuthOrReject, async (req, res) => {
   try {
     const body = req.body || {};
     const slug = normalizeCategorySlug(body.slug);
@@ -281,7 +299,7 @@ app.post('/api/categories', async (req, res) => {
   }
 });
 
-app.delete('/api/categories/:slug', async (req, res) => {
+app.delete('/api/categories/:slug', requireAuthOrReject, async (req, res) => {
   try {
     const slug = normalizeCategorySlug(req.params.slug);
     const nodeSlug = normalizeNodeSlug(req.query.nodeSlug || req.query.node_slug);
@@ -318,7 +336,7 @@ app.get('/api/questions', async (req, res) => {
   }
 });
 
-app.post('/api/questions', async (req, res) => {
+app.post('/api/questions', requireAuthOrReject, async (req, res) => {
   try {
     const q = req.body;
     const nodeSlug = normalizeNodeSlug(q.nodeSlug || q.node_slug);
@@ -345,7 +363,7 @@ app.post('/api/questions', async (req, res) => {
   }
 });
 
-app.delete('/api/questions/:id', async (req, res) => {
+app.delete('/api/questions/:id', requireAuthOrReject, async (req, res) => {
   try {
     await db.run('DELETE FROM custom_questions WHERE id = ?', [req.params.id]);
     res.json({ success: true });
@@ -380,7 +398,7 @@ app.get('/api/fill-blank-questions', async (req, res) => {
   }
 });
 
-app.post('/api/fill-blank-questions', async (req, res) => {
+app.post('/api/fill-blank-questions', requireAuthOrReject, async (req, res) => {
   try {
     const q = req.body;
     const id = q.id || String(Date.now() + Math.random());
@@ -410,7 +428,7 @@ app.post('/api/fill-blank-questions', async (req, res) => {
   }
 });
 
-app.delete('/api/fill-blank-questions/:id', async (req, res) => {
+app.delete('/api/fill-blank-questions/:id', requireAuthOrReject, async (req, res) => {
   try {
     await db.run('DELETE FROM fill_blank_questions WHERE id = ?', [req.params.id]);
     res.json({ success: true });
@@ -420,21 +438,23 @@ app.delete('/api/fill-blank-questions/:id', async (req, res) => {
 });
 // ────────────────────────────────────────────────────────────────
 
-app.get('/api/history', async (req, res) => {
+app.get('/api/history', requireAuthOrReject, async (req, res) => {
   try {
-    const history = await db.all('SELECT * FROM quiz_history ORDER BY date DESC LIMIT 50');
+    const { userId } = getAuth(req) ?? {};
+    const history = await db.all('SELECT * FROM quiz_history WHERE user_id = ? ORDER BY date DESC LIMIT 50', [userId]);
     res.json(history);
   } catch (error) {
     res.status(500).json({ error: error.message });
   }
 });
 
-app.post('/api/history', async (req, res) => {
+app.post('/api/history', requireAuthOrReject, async (req, res) => {
   try {
     const h = req.body;
+    const { userId } = getAuth(req) ?? {};
     await db.run(
-      `INSERT INTO quiz_history (id, score, correct, total, date, difficulty, category, node_slug)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+      `INSERT INTO quiz_history (id, score, correct, total, date, difficulty, category, node_slug, user_id)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       [
         h.id || String(Date.now()),
         h.score,
@@ -443,7 +463,8 @@ app.post('/api/history', async (req, res) => {
         h.date || new Date().toISOString(),
         h.difficulty,
         h.category,
-        normalizeNodeSlug(h.nodeSlug || h.node_slug)
+        normalizeNodeSlug(h.nodeSlug || h.node_slug),
+        userId
       ]
     );
     res.json({ success: true });

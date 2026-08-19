@@ -5,7 +5,7 @@
   "type": "module",
   "packageManager": "pnpm@10.15.0",
   "engines": {
-    "node": ">=18",
+    "node": ">=20.9.0",
     "pnpm": ">=9"
   },
   "pnpm": {
@@ -26,6 +26,8 @@
     "preview": "concurrently \"pnpm run start:backend\" \"vite preview --host 127.0.0.1\""
   },
   "dependencies": {
+    "@clerk/express": "^2.1.59",
+    "@clerk/react": "^6.14.4",
     "@hello-pangea/dnd": "^17.0.0",
     "@hookform/resolvers": "^4.1.2",
     "@radix-ui/react-accordion": "^1.2.3",

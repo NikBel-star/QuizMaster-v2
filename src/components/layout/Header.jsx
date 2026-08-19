@@ -1,9 +1,11 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { Zap, Settings, Moon, Sun } from 'lucide-react';
+import { Show, SignInButton, UserButton } from '@clerk/react';
 import { useLanguage } from '@/lib/i18n.jsx';
 import { Button } from '@/components/ui/button';
 import { useTheme } from '@/lib/useTheme';
+import { isAuthEnabled } from '@/api/auth.js';
 
 const languages = [
   { code: 'en', label: 'EN' },
@@ -16,6 +18,7 @@ export default function Header() {
   const { theme, update } = useTheme();
   const darkMode = theme.dark;
   const toggleDark = () => update({ dark: !darkMode });
+  const authEnabled = isAuthEnabled();
 
   return (
     <header className="sticky top-0 z-50 w-full border-b border-border/10 bg-transparent backdrop-blur-md">
@@ -58,6 +61,21 @@ export default function Header() {
           >
             {darkMode ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
           </Button>
+
+          {authEnabled && (
+            <>
+              <Show when="signed-out">
+                <SignInButton mode="modal">
+                  <Button variant="ghost" size="sm" className="h-8 text-muted-foreground hover:text-foreground">
+                    {t('signIn')}
+                  </Button>
+                </SignInButton>
+              </Show>
+              <Show when="signed-in">
+                <UserButton />
+              </Show>
+            </>
+          )}
         </div>
       </div>
     </header>

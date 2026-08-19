@@ -69,6 +69,7 @@ const translations = {
     general: "General",
     copy: "Copy",
     copied: "Copied!",
+    signIn: "Sign In",
   },
   ka: {
     appName: "JS ქვიზ მასტერი",
@@ -138,6 +139,7 @@ const translations = {
     general: "ზოგადი",
     copy: "კოპირება",
     copied: "დაკოპირდა!",
+    signIn: "შესვლა",
   },
   ru: {
     appName: "JS Квиз Мастер",
@@ -207,6 +209,7 @@ const translations = {
     general: "Общее",
     copy: "Копировать",
     copied: "Скопировано!",
+    signIn: "Войти",
   },
 };
 
