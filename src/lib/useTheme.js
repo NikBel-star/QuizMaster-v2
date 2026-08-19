@@ -5,8 +5,8 @@ const DEFAULTS = {
   primaryHsl: '265 70% 62%',
   accentHsl: '200 80% 52%',
   angle: 135,
-  bgFrom: '#131829',
-  bgTo: '#1a1f33',
+  bgFrom: '#083f25ff',
+  bgTo: '#749280ff',
   blur: 20,
 };
 

@@ -5,13 +5,14 @@
 @tailwind utilities;
 
 @layer base {
+
   /* ── LIGHT MODE ── */
   :root {
     --font-inter: 'Inter', sans-serif;
-    --bg-gradient-angle: 135deg;
-    --bg-gradient-from: #e8e9f0;
-    --bg-gradient-to: #d0d3e8;
-    --background: 240 3% 14%;
+
+    /* ერთი base ფერი — gradient-ის ნაცვლად */
+    --bg-base: #e8e9f0;
+
     --foreground: 230 10% 91%;
     --card: 0 6% 6%;
     --card-foreground: 230 42% 72%;
@@ -50,8 +51,8 @@
 
   /* ── DARK MODE ── */
   .dark {
-    --bg-gradient-from: #131829;
-    --bg-gradient-to: #1a1f33;
+    --bg-base: #131829;
+
     --foreground: 220 20% 95%;
     --card: 232 24% 14%;
     --card-foreground: 220 20% 95%;
@@ -91,91 +92,111 @@
     @apply border-border outline-ring/50;
   }
 
-  html, body {
+  html,
+  body {
     min-height: 100vh;
   }
 
   body {
     @apply text-foreground font-inter;
     min-height: 100vh;
-    background: linear-gradient(var(--bg-gradient-angle), var(--bg-gradient-from) 0%, var(--bg-gradient-to) 100%);
+    /* fallback — JS applyTheme override-ავს რეალ-ტაიმში */
+    background: radial-gradient(ellipse at 60% 30%, var(--bg-base)cc 0%, var(--bg-base) 100%);
     background-attachment: fixed;
   }
 }
 
-/* Modern Cohesive Glassmorphism Theme Integration */
+/* ── GLASSMORPHISM DEPTH SYSTEM ──
+   ყველა ელემენტი ერთ სივრცეში ცხოვრობს —
+   სხვადასხვა opacity layer-ით, shadow-ით
+*/
+
+/* Layer 1 — Cards (ყველაზე გამოყოფილი ელემენტი) */
 .bg-card {
-  background-color: var(--card-bg, rgba(255, 255, 255, 0.08)) !important;
-  backdrop-filter: blur(var(--card-blur, 20px)) saturate(180%);
-  -webkit-backdrop-filter: blur(var(--card-blur, 20px)) saturate(180%);
-  border: 1px solid rgba(255, 255, 255, 0.12) !important;
-  box-shadow: 0 10px 30px 0 rgba(31, 38, 135, 0.04), inset 0 1px 0 rgba(255, 255, 255, 0.05) !important;
+  background-color: var(--card-bg, rgba(255, 255, 255, 0.06)) !important;
+  backdrop-filter: blur(var(--card-blur, 20px)) saturate(160%);
+  -webkit-backdrop-filter: blur(var(--card-blur, 20px)) saturate(160%);
+  border: 1px solid rgba(255, 255, 255, 0.10) !important;
+  box-shadow:
+    0 4px 24px rgba(0, 0, 0, 0.08),
+    inset 0 1px 0 rgba(255, 255, 255, 0.06) !important;
   transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
 .dark .bg-card {
-  background-color: var(--card-bg, rgba(15, 22, 42, 0.45)) !important;
-  border: 1px solid rgba(255, 255, 255, 0.08) !important;
-  box-shadow: 0 10px 30px 0 rgba(0, 0, 0, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.05) !important;
+  background-color: var(--card-bg, rgba(255, 255, 255, 0.04)) !important;
+  border: 1px solid rgba(255, 255, 255, 0.06) !important;
+  box-shadow:
+    0 4px 24px rgba(0, 0, 0, 0.25),
+    inset 0 1px 0 rgba(255, 255, 255, 0.04) !important;
 }
 
+/* Layer 2 — Secondary (nested ელემენტები) */
 .bg-secondary {
-  background-color: rgba(255, 255, 255, 0.12) !important;
-  backdrop-filter: blur(calc(var(--card-blur, 20px) / 2.5));
-  -webkit-backdrop-filter: blur(calc(var(--card-blur, 20px) / 2.5));
-  border: 1px solid rgba(255, 255, 255, 0.1) !important;
+  background-color: rgba(255, 255, 255, 0.08) !important;
+  backdrop-filter: blur(calc(var(--card-blur, 20px) / 3));
+  -webkit-backdrop-filter: blur(calc(var(--card-blur, 20px) / 3));
+  border: 1px solid rgba(255, 255, 255, 0.07) !important;
 }
 
 .dark .bg-secondary {
-  background-color: rgba(255, 255, 255, 0.04) !important;
-  border: 1px solid rgba(255, 255, 255, 0.05) !important;
+  background-color: rgba(255, 255, 255, 0.03) !important;
+  border: 1px solid rgba(255, 255, 255, 0.04) !important;
 }
 
-/* Inputs, Selects, and Textareas */
-input:not([type="color"]), select, textarea {
-  background-color: rgba(255, 255, 255, 0.1) !important;
-  border: 1px solid rgba(255, 255, 255, 0.15) !important;
-  backdrop-filter: blur(calc(var(--card-blur, 20px) / 2.5));
-  -webkit-backdrop-filter: blur(calc(var(--card-blur, 20px) / 2.5));
+/* Layer 3 — Inputs (ყველაზე ღრმა, ჩაწყობილი) */
+input:not([type="color"]),
+select,
+textarea {
+  background-color: rgba(255, 255, 255, 0.07) !important;
+  border: 1px solid rgba(255, 255, 255, 0.10) !important;
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
   transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
-.dark input:not([type="color"]), .dark select, .dark textarea {
-  background-color: rgba(255, 255, 255, 0.03) !important;
-  border: 1px solid rgba(255, 255, 255, 0.08) !important;
+.dark input:not([type="color"]),
+.dark select,
+.dark textarea {
+  background-color: rgba(255, 255, 255, 0.02) !important;
+  border: 1px solid rgba(255, 255, 255, 0.06) !important;
 }
 
-input:not([type="color"]):focus, select:focus, textarea:focus {
-  background-color: rgba(255, 255, 255, 0.2) !important;
+input:not([type="color"]):focus,
+select:focus,
+textarea:focus {
+  background-color: rgba(255, 255, 255, 0.12) !important;
   border-color: hsl(var(--primary)) !important;
   box-shadow: 0 0 0 2px hsl(var(--primary) / 0.2) !important;
 }
 
-.dark input:not([type="color"]):focus, .dark select:focus, .dark textarea:focus {
-  background-color: rgba(255, 255, 255, 0.06) !important;
+.dark input:not([type="color"]):focus,
+.dark select:focus,
+.dark textarea:focus {
+  background-color: rgba(255, 255, 255, 0.05) !important;
 }
 
-/* Modals and dialog overlays */
+/* Modals */
 .fixed.bg-background {
-  background-color: rgba(255, 255, 255, 0.25) !important;
-  backdrop-filter: blur(var(--card-blur, 20px)) saturate(180%);
-  -webkit-backdrop-filter: blur(var(--card-blur, 20px)) saturate(180%);
-  border: 1px solid rgba(255, 255, 255, 0.15) !important;
-  box-shadow: 0 20px 40px 0 rgba(31, 38, 135, 0.08) !important;
+  background-color: rgba(255, 255, 255, 0.18) !important;
+  backdrop-filter: blur(var(--card-blur, 20px)) saturate(160%);
+  -webkit-backdrop-filter: blur(var(--card-blur, 20px)) saturate(160%);
+  border: 1px solid rgba(255, 255, 255, 0.12) !important;
+  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.10) !important;
 }
 
 .dark .fixed.bg-background {
-  background-color: rgba(15, 22, 42, 0.65) !important;
-  border: 1px solid rgba(255, 255, 255, 0.08) !important;
-  box-shadow: 0 20px 40px 0 rgba(0, 0, 0, 0.4) !important;
+  background-color: rgba(15, 22, 42, 0.55) !important;
+  border: 1px solid rgba(255, 255, 255, 0.06) !important;
+  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.40) !important;
 }
 
-/* Override all tailwind backdrop-blur utility classes to honor the slider card blur */
-.backdrop-blur-sm, 
-.backdrop-blur-md, 
-.backdrop-blur-lg, 
-.backdrop-blur-xl, 
-.backdrop-blur-2xl, 
+/* Blur utility override */
+.backdrop-blur-sm,
+.backdrop-blur-md,
+.backdrop-blur-lg,
+.backdrop-blur-xl,
+.backdrop-blur-2xl,
 .backdrop-blur {
   backdrop-filter: blur(var(--card-blur, 20px)) !important;
   -webkit-backdrop-filter: blur(var(--card-blur, 20px)) !important;
