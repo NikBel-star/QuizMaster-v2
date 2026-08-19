@@ -101,22 +101,28 @@ const validateTemplate = (template, answersLength) => {
   }
 }
 
-const validateCategoryAndDifficulty = (question, path) => {
+const validateCategoryAndDifficulty = (question, path, allowedCategories = null) => {
   if (!isNonEmptyString(question.category)) {
     throw buildError(`${path}.category must be a non-empty string.`);
+  }
+  if (allowedCategories !== null && allowedCategories.size > 0 && !allowedCategories.has(question.category)) {
+    const list = [...allowedCategories].join(', ');
+    throw buildError(
+      `${path}.category "${question.category}" is not a valid category for this node. Allowed: ${list}`
+    );
   }
   if (!isNonEmptyString(question.difficulty) || !ALLOWED_DIFFICULTIES.has(question.difficulty)) {
     throw buildError(`${path}.difficulty must be one of: beginner, intermediate, advanced.`);
   }
 };
 
-export function validateMcqQuestion(question, index = 0) {
+export function validateMcqQuestion(question, index = 0, allowedCategories = null) {
   const path = `Question ${index + 1}`;
   if (!isPlainObject(question)) {
     throw buildError(`${path} must be an object.`);
   }
 
-  validateCategoryAndDifficulty(question, path);
+  validateCategoryAndDifficulty(question, path, allowedCategories);
   validateLocalizedText(question.question, `${path}.question`);
   const optionLength = validateLocalizedOptions(question.options, `${path}.options`);
 
@@ -131,14 +137,21 @@ export function validateMcqQuestion(question, index = 0) {
   return question;
 }
 
-export function validateMcqQuestionBatch(questions) {
+export function validateMcqQuestionBatch(questions, allowedCategorySlugs = null) {
   if (!Array.isArray(questions)) {
     throw buildError('JSON must be an array of questions.');
   }
   if (questions.length === 0) {
     throw buildError('JSON must include at least one question.');
   }
-  questions.forEach((question, index) => validateMcqQuestion(question, index));
+  const allowedSet = allowedCategorySlugs ? new Set(allowedCategorySlugs) : null;
+  const firstDifficulty = questions[0]?.difficulty;
+  questions.forEach((question, index) => {
+    validateMcqQuestion(question, index, allowedSet);
+    if (question.difficulty !== firstDifficulty) {
+      throw buildError(`All questions in the batch must have the same difficulty level. Found both "${firstDifficulty}" and "${question.difficulty}".`);
+    }
+  });
   return questions;
 }
 
@@ -164,6 +177,12 @@ export function validateFillBlankQuestionBatch(questions) {
   if (questions.length === 0) {
     throw buildError('JSON must include at least one question.');
   }
-  questions.forEach((question, index) => validateFillBlankQuestion(question, index));
+  const firstDifficulty = questions[0]?.difficulty;
+  questions.forEach((question, index) => {
+    validateFillBlankQuestion(question, index);
+    if (question.difficulty !== firstDifficulty) {
+      throw buildError(`All questions in the batch must have the same difficulty level. Found both "${firstDifficulty}" and "${question.difficulty}".`);
+    }
+  });
   return questions;
 }

@@ -97,7 +97,8 @@ export default function JsonEditor({ onSave, nodeSlug }) {
     }
     try {
       const parsed = JSON.parse(jsonText);
-      validateMcqQuestionBatch(parsed);
+      const allowedSlugs = categories.map((c) => c.slug);
+      validateMcqQuestionBatch(parsed, allowedSlugs);
 
       try {
         await saveCustomQuestionsFromJSON(parsed, nodeSlug);
