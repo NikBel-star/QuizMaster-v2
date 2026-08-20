@@ -22,6 +22,7 @@
     "build": "vite build",
     "lint": "eslint . --quiet",
     "lint:fix": "eslint . --fix",
+    "test": "node --test src/lib/schema.test.js",
     "typecheck": "tsc -p ./jsconfig.json",
     "preview": "concurrently \"pnpm run start:backend\" \"vite preview --host 127.0.0.1\""
   },
