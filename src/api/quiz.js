@@ -1,11 +1,21 @@
 import { getActiveQuizNodeSlug, normalizeQuizNodeSlug } from '../lib/quizNodes.js';
 import { validateMcqQuestion, validateFillBlankQuestion } from '../lib/questionValidation.js';
+import { normalizeQuizToWire } from '../lib/schema.js';
 import { request } from './client/httpClient.js';
 
 const CUSTOM_QUESTIONS_STORAGE_KEY = 'quiz_custom_questions_v1';
 const CUSTOM_FILL_BLANK_STORAGE_KEY = 'quiz_custom_fill_blank_v1';
 
 const isBrowser = () => typeof window !== 'undefined' && typeof window.localStorage !== 'undefined';
+
+// Canonicalize a stored row (legacy localStorage payload or canonical wire) into
+// the canonical quiz shape. Returns null when required ancestors are absent so
+// the read path can skip malformed rows (Phase 5.1).
+const toCanonicalQuiz = (raw, kind) => {
+  const quiz = normalizeQuizToWire(raw, kind);
+  const required = ['id', 'type', 'domainSlug', 'level', 'categorySlug', 'source', 'isBuiltIn', 'userId'];
+  return required.every((key) => quiz[key] !== undefined && quiz[key] !== '' && quiz[key] !== null) ? quiz : null;
+};
 
 const readLocalCustomQuestions = () => {
   if (!isBrowser()) return [];
@@ -14,15 +24,7 @@ const readLocalCustomQuestions = () => {
     if (!raw) return [];
     const parsed = JSON.parse(raw);
     if (!Array.isArray(parsed)) return [];
-    return parsed.filter((question, index) => {
-      try {
-        validateMcqQuestion(question, index);
-        return true;
-      } catch (error) {
-        console.warn('Skipping invalid custom MCQ question from storage:', error.message);
-        return false;
-      }
-    });
+    return parsed.map((question) => toCanonicalQuiz(question, 'mcq')).filter(Boolean);
   } catch {
     return [];
   }
@@ -41,15 +43,7 @@ const readLocalCustomFillBlankQuestions = () => {
     if (!raw) return [];
     const parsed = JSON.parse(raw);
     if (!Array.isArray(parsed)) return [];
-    return parsed.filter((question, index) => {
-      try {
-        validateFillBlankQuestion(question, index);
-        return true;
-      } catch (error) {
-        console.warn('Skipping invalid custom fill-blank question from storage:', error.message);
-        return false;
-      }
-    });
+    return parsed.map((question) => toCanonicalQuiz(question, 'fill-blank')).filter(Boolean);
   } catch {
     return [];
   }
@@ -72,14 +66,18 @@ const mergeById = (items) => {
 
 const resolveNodeSlug = (nodeSlug) => normalizeQuizNodeSlug(nodeSlug || getActiveQuizNodeSlug());
 
-const matchesDifficulty = (q, difficulty) => difficulty === 'all' || q.difficulty === difficulty;
+// Node filter uses domainSlug first, then legacy nodeSlug/node_slug (Phase 5.1).
+const matchesNode = (item, resolvedNode) =>
+  normalizeQuizNodeSlug(item.domainSlug ?? item.nodeSlug ?? item.node_slug ?? resolvedNode) === resolvedNode;
+
+const matchesDifficulty = (q, difficulty) => difficulty === 'all' || (q.level ?? q.difficulty) === difficulty;
 
 export async function getCustomQuestions(nodeSlug = getActiveQuizNodeSlug()) {
   const resolvedNode = resolveNodeSlug(nodeSlug);
-  const local = readLocalCustomQuestions().filter((item) => normalizeQuizNodeSlug(item.nodeSlug || item.node_slug || resolvedNode) === resolvedNode);
+  const local = readLocalCustomQuestions().filter((item) => matchesNode(item, resolvedNode));
   try {
     const remote = await request(`/api/questions?nodeSlug=${encodeURIComponent(resolvedNode)}&source=custom`);
-    return mergeById([...local, ...remote]).filter((item) => normalizeQuizNodeSlug(item.nodeSlug || item.node_slug || resolvedNode) === resolvedNode);
+    return mergeById([...local, ...remote]).filter((item) => matchesNode(item, resolvedNode));
   } catch (e) {
     console.error(e);
   }
@@ -89,9 +87,8 @@ export async function getCustomQuestions(nodeSlug = getActiveQuizNodeSlug()) {
 export async function getBuiltInMcqQuestions(difficulty = 'all', nodeSlug = getActiveQuizNodeSlug()) {
   try {
     const questions = await request(`/api/questions?nodeSlug=${encodeURIComponent(resolveNodeSlug(nodeSlug))}&source=builtin`);
-    return questions
-      .filter((q) => matchesDifficulty(q, difficulty))
-      .map((q) => ({ ...q, type: 'mcq', isBuiltIn: true }));
+    // Server emits canonical quizzes (Phase 2) — no `type`/`isBuiltIn` sprinkling.
+    return questions.filter((q) => matchesDifficulty(q, difficulty));
   } catch (e) {
     console.error(e);
     return [];
@@ -101,7 +98,8 @@ export async function getBuiltInMcqQuestions(difficulty = 'all', nodeSlug = getA
 export async function saveCustomQuestion(question, nodeSlug = getActiveQuizNodeSlug()) {
   const resolvedNode = resolveNodeSlug(nodeSlug);
   validateMcqQuestion(question);
-  const payload = { ...question, nodeSlug: resolvedNode, source: 'custom' };
+  const canonical = toCanonicalQuiz({ ...question, domainSlug: resolvedNode, source: 'custom' }, 'mcq');
+  const payload = canonical ?? { ...question, nodeSlug: resolvedNode, source: 'custom' };
   const local = readLocalCustomQuestions().filter((item) => String(item.id) !== String(payload.id));
   writeLocalCustomQuestions([
     ...local,
@@ -114,7 +112,7 @@ export async function saveCustomQuestion(question, nodeSlug = getActiveQuizNodeS
       ...readLocalCustomQuestions().filter((item) =>
         String(item.id) !== String(payload.id) && String(item.id) !== String(saved.id)
       ),
-      { ...payload, ...saved, nodeSlug: resolvedNode },
+      { ...payload, ...saved, domainSlug: resolvedNode },
     ]);
     writeLocalCustomQuestions(synced);
   } catch (e) {
@@ -134,10 +132,10 @@ export async function deleteCustomQuestion(id) {
 
 export async function getCustomFillBlankQuestions(nodeSlug = getActiveQuizNodeSlug()) {
   const resolvedNode = resolveNodeSlug(nodeSlug);
-  const local = readLocalCustomFillBlankQuestions().filter((item) => normalizeQuizNodeSlug(item.nodeSlug || item.node_slug || resolvedNode) === resolvedNode);
+  const local = readLocalCustomFillBlankQuestions().filter((item) => matchesNode(item, resolvedNode));
   try {
     const remote = await request(`/api/fill-blank-questions?nodeSlug=${encodeURIComponent(resolvedNode)}&source=custom`);
-    return mergeById([...local, ...remote]).filter((item) => normalizeQuizNodeSlug(item.nodeSlug || item.node_slug || resolvedNode) === resolvedNode);
+    return mergeById([...local, ...remote]).filter((item) => matchesNode(item, resolvedNode));
   } catch (e) {
     console.error(e);
   }
@@ -147,7 +145,8 @@ export async function getCustomFillBlankQuestions(nodeSlug = getActiveQuizNodeSl
 export async function getBuiltInFillBlankQuestions(nodeSlug = getActiveQuizNodeSlug()) {
   try {
     const questions = await request(`/api/fill-blank-questions?nodeSlug=${encodeURIComponent(resolveNodeSlug(nodeSlug))}&source=builtin`);
-    return questions.map((q) => ({ ...q, type: 'fill-blank', isBuiltIn: true }));
+    // Server emits canonical quizzes (Phase 2) — no `type`/`isBuiltIn` sprinkling.
+    return questions;
   } catch (e) {
     console.error(e);
     return [];
@@ -157,7 +156,8 @@ export async function getBuiltInFillBlankQuestions(nodeSlug = getActiveQuizNodeS
 export async function saveCustomFillBlankQuestion(question, nodeSlug = getActiveQuizNodeSlug()) {
   const resolvedNode = resolveNodeSlug(nodeSlug);
   validateFillBlankQuestion(question);
-  const payload = { ...question, nodeSlug: resolvedNode, source: 'custom' };
+  const canonical = toCanonicalQuiz({ ...question, domainSlug: resolvedNode, source: 'custom' }, 'fill-blank');
+  const payload = canonical ?? { ...question, nodeSlug: resolvedNode, source: 'custom' };
   const local = readLocalCustomFillBlankQuestions().filter((item) => String(item.id) !== String(payload.id));
   writeLocalCustomFillBlankQuestions([...local, payload]);
 
@@ -167,7 +167,7 @@ export async function saveCustomFillBlankQuestion(question, nodeSlug = getActive
       ...readLocalCustomFillBlankQuestions().filter((item) =>
         String(item.id) !== String(payload.id) && String(item.id) !== String(saved.id)
       ),
-      { ...payload, ...saved, nodeSlug: resolvedNode },
+      { ...payload, ...saved, domainSlug: resolvedNode },
     ]);
     writeLocalCustomFillBlankQuestions(synced);
   } catch (e) {

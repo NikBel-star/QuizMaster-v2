@@ -453,7 +453,7 @@ becomes a cache seeded from `/api/domains`.
   same node.
 - `quiz_nodes_v1` still works offline (fallback keeps `DEFAULT_NODE`).
 
-- [ ] 5.1 `src/api/quiz.js`:
+- [x] 5.1 `src/api/quiz.js`:
   - `readLocalCustomQuestions` (`10-29`) →
         `raw.map(normalizeQuizToWire).filter(validateQuizCanonical)` (skips rows that fail);
         same for `readLocalCustomFillBlankQuestions` (`37-56`).
@@ -467,13 +467,13 @@ becomes a cache seeded from `/api/domains`.
   - `saveCustomQuestion`/`saveCustomFillBlankQuestion` (`101-123, 157-176`):
         after `validate`, store `const canon = normalizeQuizToWire(payload)` before
         the local write; POST the canonical body.
-- [ ] 5.2 `src/lib/quizData.js` orchestrators (`1106-1145`): delete the
+- [x] 5.2 `src/lib/quizData.js` orchestrators (`1106-1145`): delete the
         `.map((q) => ({ ...q, type: 'mcq' }))` / `type: 'fill-blank'` sprinkles
         (`1117, 1119`); `matchesDifficulty` (`1092`) → filter on `q.level`;
         `matchesCategory` (`1094`) → filter on `q.categorySlug`.
-- [ ] 5.3 `src/lib/fillBlankData.js` (`355-370`): same; `getFillBlankQuestions`
+- [x] 5.3 `src/lib/fillBlankData.js` (`355-370`): same; `getFillBlankQuestions`
         filters `q.level` and no type sprinkle.
-- [ ] 5.4 `src/lib/quizNodes.js`: becomes a **domain cache wrapper**. Keep the
+- [x] 5.4 `src/lib/quizNodes.js`: becomes a **domain cache wrapper**. Keep the
         localStorage keys `quiz_nodes_v1` / `quiz_active_node_v1` and the
         synchronous API (`getQuizNodes`, `getQuizNode`, `getActiveQuizNodeSlug`,
         `setActiveQuizNodeSlug`, `ensureQuizNodeDefaults`, `normalizeQuizNodeSlug`)
@@ -484,9 +484,22 @@ becomes a cache seeded from `/api/domains`.
         `deleteQuizNode`, `saveQuizNodes` become cache-only no-ops that still
         return/persist locally (guest writes stay local-first, server truth wins
         on next refresh).
-- [ ] 5.5 `src/api/categories.js`: local write/read produce canonical `categoryToWire`
+- [x] 5.5 `src/api/categories.js`: local write/read produce canonical `categoryToWire`
         objects; drop the manual `isBuiltIn`/`node_slug` object literals
         (`116-141, 122-124`); filter on `domainSlug`.
+
+**Unit 5 complete (2026-08-20):** localStorage stores/reads ONLY canonical quiz
+objects (`src/api/quiz.js` `toCanonicalQuiz` = `normalizeQuizToWire` + required-
+ancestor filter), node filtering uses `domainSlug ?? nodeSlug ?? node_slug`,
+builtin getters no longer sprinkle `type`/`isBuiltIn`; `quizData.js`/`fillBlank
+Data.js` orchestrators drop sprinkles and filter `level`/`categorySlug`;
+`quizNodes.js` becomes a domain cache with `refreshDomainsFromApi()` (wired at
+`main.jsx` boot + Home/Editor mount, new `src/api/domains.js` owns the fetch per
+AGENTS §6); `categories.js` canonicalizes to `categoryToWire` on domainSlug, and
+the server categories POST/DELETE accept the `domainSlug` alias. `pnpm test`
+12/12 pass; `pnpm build` ✓; `pnpm lint` ✓; `pnpm typecheck` ✓. Node sim
+proves save→reload has zero re-normalization drift; quiz-bank parity still OK
+(74 quizzes, 10 categories).
 
 **Rollback 5**: one commit. Revert restores pre-fix local reads (legacy input is
 still accepted by normalization, so nothing breaks by reverting to old keys).

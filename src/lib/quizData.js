@@ -1089,9 +1089,9 @@ export const defaultQuestions = {
 
 const resolveNodeSlug = (nodeSlug) => normalizeQuizNodeSlug(nodeSlug || getActiveQuizNodeSlug());
 
-const matchesDifficulty = (q, difficulty) => difficulty === 'all' || q.difficulty === difficulty;
+const matchesDifficulty = (q, difficulty) => difficulty === 'all' || (q.level ?? q.difficulty) === difficulty;
 
-const matchesCategory = (q, category) => category === 'all' || q.category === category;
+const matchesCategory = (q, category) => category === 'all' || (q.categorySlug ?? q.category) === category;
 
 const getAllowedCategorySet = async (nodeSlug) => {
   const categories = await getCategories(nodeSlug);
@@ -1099,8 +1099,8 @@ const getAllowedCategorySet = async (nodeSlug) => {
 };
 
 const isAllowedCategory = (question, allowedCategories) => {
-  if (!question?.category) return false;
-  return allowedCategories.has(question.category);
+  if (!question?.categorySlug && !question?.category) return false;
+  return allowedCategories.has(question.categorySlug ?? question.category);
 };
 
 export async function getQuestions(difficulty, count, category = 'all', nodeSlug = getActiveQuizNodeSlug()) {
@@ -1114,9 +1114,9 @@ export async function getQuestions(difficulty, count, category = 'all', nodeSlug
   ]);
 
   const allQuestions = [
-    ...customMcq.filter((q) => matchesDifficulty(q, difficulty)).map((q) => ({ ...q, type: 'mcq' })),
+    ...customMcq.filter((q) => matchesDifficulty(q, difficulty)),
     ...builtinMcq,
-    ...customFillBlank.filter((q) => matchesDifficulty(q, difficulty)).map((q) => ({ ...q, type: 'fill-blank' })),
+    ...customFillBlank.filter((q) => matchesDifficulty(q, difficulty)),
     ...builtinFillBlank.filter((q) => matchesDifficulty(q, difficulty)),
   ]
     .filter((q) => isAllowedCategory(q, allowedCategories))
@@ -1137,8 +1137,9 @@ export async function getCategoryQuestionCounts(difficulty, nodeSlug = getActive
   const questions = await getQuestions(difficulty, Number.MAX_SAFE_INTEGER, 'all', nodeSlug);
 
   questions.forEach((q) => {
-    if (!q.category) return;
-    counts[q.category] = (counts[q.category] || 0) + 1;
+    const slug = q.categorySlug ?? q.category;
+    if (!slug) return;
+    counts[slug] = (counts[slug] || 0) + 1;
   });
 
   return counts;

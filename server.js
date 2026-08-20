@@ -527,7 +527,7 @@ app.post('/api/categories', requireAuthOrReject, async (req, res) => {
     const body = req.body || {};
     const slug = normalizeCategorySlug(body.slug);
     const label = normalizeCategoryLabel(body.label, slug);
-    const nodeSlug = normalizeNodeSlug(body.nodeSlug || body.node_slug);
+    const nodeSlug = normalizeNodeSlug(body.domainSlug || body.nodeSlug || body.node_slug);
     const source = body.source || 'custom';
 
 // Builtin content is immutable + public; never let a user's INSERT
@@ -560,7 +560,7 @@ app.delete('/api/categories/:slug', requireAuthOrReject, async (req, res) => {
     const userId = await requireAccessOr403(req, res);
     if (!userId) return;
     const slug = normalizeCategorySlug(req.params.slug);
-    const nodeSlug = normalizeNodeSlug(req.query.nodeSlug || req.query.node_slug);
+    const nodeSlug = normalizeNodeSlug(req.query.domainSlug || req.query.nodeSlug || req.query.node_slug);
     await db.run('DELETE FROM categories WHERE slug = ? AND node_slug = ? AND user_id = ?', [slug, nodeSlug, userId]);
     res.json({ success: true });
   } catch (error) {

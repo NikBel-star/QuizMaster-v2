@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { useLanguage } from '@/lib/i18n.jsx';
 import { Crosshair, Sparkles, History, PenTool } from 'lucide-react';
 import { getCategoryQuestionCounts, getQuestionPoolCount } from '@/lib/quizData';
-import { ensureQuizNodeDefaults, getActiveQuizNodeSlug, setActiveQuizNodeSlug } from '@/lib/quizNodes';
+import { ensureQuizNodeDefaults, getActiveQuizNodeSlug, setActiveQuizNodeSlug, refreshDomainsFromApi } from '@/lib/quizNodes';
 import { getCategories } from '@/api/categories';
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -37,6 +37,11 @@ export default function Home() {
     const initialized = ensureQuizNodeDefaults();
     setNodes(initialized);
     setActiveNodeSlugState(getActiveQuizNodeSlug());
+    // Server-truth domain cache refresh (Phase 5.4); cache fallback on failure.
+    refreshDomainsFromApi().then((refreshed) => {
+      setNodes(refreshed);
+      setActiveNodeSlugState(getActiveQuizNodeSlug());
+    });
   }, []);
 
   useEffect(() => {

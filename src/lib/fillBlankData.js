@@ -352,7 +352,7 @@ export const fillBlankQuestions = {
   ],
 };
 
-const matchesDifficulty = (q, difficulty) => difficulty === 'all' || q.difficulty === difficulty;
+const matchesDifficulty = (q, difficulty) => difficulty === 'all' || (q.level ?? q.difficulty) === difficulty;
 
 export async function getFillBlankQuestions(difficulty, count, nodeSlug = getActiveQuizNodeSlug()) {
   const [customQs, builtInQs] = await Promise.all([
@@ -361,7 +361,7 @@ export async function getFillBlankQuestions(difficulty, count, nodeSlug = getAct
   ]);
 
   const allQs = [
-    ...customQs.filter((q) => matchesDifficulty(q, difficulty)).map((q) => ({ ...q, type: 'fill-blank' })),
+    ...customQs.filter((q) => matchesDifficulty(q, difficulty)),
     ...builtInQs.filter((q) => matchesDifficulty(q, difficulty)),
   ];
 

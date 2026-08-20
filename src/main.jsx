@@ -3,6 +3,7 @@ import ReactDOM from 'react-dom/client'
 import { ClerkProvider, useAuth } from '@clerk/react'
 import App from '@/App.jsx'
 import { setAuthToken } from '@/api/auth.js'
+import { refreshDomainsFromApi } from '@/lib/quizNodes.js'
 import '@/index.css'
 
 // Clerk is optional at runtime: without VITE_CLERK_PUBLISHABLE_KEY the app runs
@@ -48,3 +49,7 @@ ReactDOM.createRoot(document.getElementById('root')).render(
     <App />
   </AuthProvider>
 )
+
+// Phase 5.4: the domain list is a server-truth cache — refresh it at app boot.
+// Fails silently to the current cache when the backend is unreachable.
+refreshDomainsFromApi()

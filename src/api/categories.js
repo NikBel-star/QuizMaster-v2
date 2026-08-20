@@ -1,5 +1,6 @@
 import { getActiveQuizNodeSlug, normalizeQuizNodeSlug } from '../lib/quizNodes.js';
 import { DEFAULT_CATEGORY_SEED, normalizeCategorySlug } from '../lib/quizCategories.js';
+import { categoryToWire } from '../lib/schema.js';
 import { request } from './client/httpClient.js';
 
 const isBrowser = () => typeof window !== 'undefined';
@@ -14,15 +15,16 @@ const normalizeLabel = (value, slug) => {
     .replace(/\b\w/g, (c) => c.toUpperCase());
 };
 
+// Canonical builtin category catalogue (local-first offline fallback).
 const fallbackCategories = (nodeSlug) => {
   const slug = normalizeQuizNodeSlug(nodeSlug || getActiveQuizNodeSlug());
   if (slug !== 'javascript') return [];
-  return DEFAULT_CATEGORY_SEED.map((item) => ({
+  return DEFAULT_CATEGORY_SEED.map((item) => categoryToWire({
     slug: item.slug,
     label: item.label,
     node_slug: slug,
     source: 'builtin',
-    isBuiltIn: true,
+    user_id: '',
   }));
 };
 
@@ -32,7 +34,9 @@ const readLocalCategories = () => {
     const raw = window.localStorage.getItem(STORAGE_KEY);
     if (!raw) return [];
     const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) ? parsed : [];
+    if (!Array.isArray(parsed)) return [];
+    // Canonicalize stored rows (tolerates the pre-Phase-5 legacy shape).
+    return parsed.map((item) => categoryToWire(item)).filter(Boolean);
   } catch {
     return [];
   }
@@ -44,23 +48,28 @@ const writeLocalCategories = (categories) => {
   return categories;
 };
 
+// Legacy v1 stored `node_slug`; canonical rows carry `domainSlug`. Read both.
+const domainOf = (item) => {
+  const domain = item.domainSlug ?? item.nodeSlug ?? item.node_slug ?? 'javascript';
+  return normalizeQuizNodeSlug(domain);
+};
+
 const ensureSeedCategories = (nodeSlug, categories) => {
   const resolvedNode = normalizeQuizNodeSlug(nodeSlug);
-  const local = categories.filter((item) => item.node_slug === resolvedNode);
-  const hasAny = local.length > 0;
-  if (hasAny || resolvedNode !== 'javascript') return categories;
+  const local = categories.filter((item) => domainOf(item) === resolvedNode);
+  if (local.length > 0 || resolvedNode !== 'javascript') return categories;
 
-  const seeded = DEFAULT_CATEGORY_SEED.map((item) => ({
+  const seeded = DEFAULT_CATEGORY_SEED.map((item) => categoryToWire({
     slug: item.slug,
     label: item.label,
     node_slug: resolvedNode,
     source: 'builtin',
-    isBuiltIn: true,
+    user_id: '',
   }));
 
-  const byKey = new Map(categories.map((item) => [`${item.node_slug}:${item.slug}`, item]));
+  const byKey = new Map(categories.map((item) => [`${domainOf(item)}:${item.slug}`, item]));
   seeded.forEach((item) => {
-    byKey.set(`${item.node_slug}:${item.slug}`, item);
+    byKey.set(`${domainOf(item)}:${item.slug}`, item);
   });
   return Array.from(byKey.values());
 };
@@ -68,7 +77,7 @@ const ensureSeedCategories = (nodeSlug, categories) => {
 const mergeCategories = (categories) => {
   const byKey = new Map();
   for (const item of categories) {
-    const key = `${item.node_slug}:${item.slug}`;
+    const key = `${domainOf(item)}:${item.slug}`;
     byKey.set(key, item);
   }
   return Array.from(byKey.values());
@@ -78,7 +87,7 @@ export async function getCategories(nodeSlug = getActiveQuizNodeSlug(), source =
   const resolvedNode = normalizeQuizNodeSlug(nodeSlug);
   const local = readLocalCategories();
   const seeded = ensureSeedCategories(resolvedNode, local);
-  const localFiltered = seeded.filter((item) => item.node_slug === resolvedNode);
+  const localFiltered = seeded.filter((item) => domainOf(item) === resolvedNode);
 
   if (source !== 'all') {
     const sourceFiltered = localFiltered.filter((item) => (item.source || 'custom') === source);
@@ -92,11 +101,12 @@ export async function getCategories(nodeSlug = getActiveQuizNodeSlug(), source =
   }
 
   try {
-    const rows = await request(`/api/categories?nodeSlug=${encodeURIComponent(resolvedNode)}&source=${source}`);
+    const rows = await request(`/api/categories?domainSlug=${encodeURIComponent(resolvedNode)}&source=${source}`);
     if (Array.isArray(rows) && rows.length > 0) {
-      const merged = mergeCategories([...localFiltered, ...rows]);
+      const canonical = rows.map(categoryToWire);
+      const merged = mergeCategories([...localFiltered, ...canonical]);
       writeLocalCategories(merged);
-      return merged.filter((item) => item.node_slug === resolvedNode);
+      return merged.filter((item) => domainOf(item) === resolvedNode);
     }
   } catch {
     // Ignore backend failures and fall back to local state.
@@ -107,40 +117,26 @@ export async function getCategories(nodeSlug = getActiveQuizNodeSlug(), source =
 
 export async function saveCategory(category, nodeSlug = getActiveQuizNodeSlug()) {
   const resolvedNode = normalizeQuizNodeSlug(nodeSlug);
-  const payload = {
+  const payload = categoryToWire({
     slug: normalizeCategorySlug(category?.slug),
     label: normalizeLabel(category?.label, category?.slug),
-    nodeSlug: resolvedNode,
+    node_slug: resolvedNode,
     source: category?.source || 'custom',
-  };
-  const local = readLocalCategories().filter((item) => !(item.node_slug === resolvedNode && item.slug === payload.slug));
-  const next = mergeCategories([
-    ...local,
-    {
-      slug: payload.slug,
-      label: payload.label,
-      node_slug: resolvedNode,
-      source: payload.source,
-      isBuiltIn: payload.source === 'builtin',
-    },
-  ]);
+    user_id: category?.userId || '',
+  });
+  const local = readLocalCategories().filter((item) => !(domainOf(item) === resolvedNode && item.slug === payload.slug));
+  const next = mergeCategories([...local, payload]);
 
   writeLocalCategories(next);
 
   try {
-    const saved = await request('/api/categories', { method: 'POST', body: payload });
-    const synced = mergeCategories([
-      ...readLocalCategories(),
-      {
-        slug: saved.slug,
-        label: saved.label,
-        node_slug: saved.node_slug || resolvedNode,
-        source: saved.source || payload.source,
-        isBuiltIn: saved.source === 'builtin',
-      },
-    ]);
+    const saved = await request('/api/categories', {
+      method: 'POST',
+      body: { slug: payload.slug, label: payload.label, domainSlug: resolvedNode, source: payload.source },
+    });
+    const synced = mergeCategories([...readLocalCategories(), categoryToWire(saved)]);
     writeLocalCategories(synced);
-    return saved;
+    return categoryToWire(saved);
   } catch {
     // Local save already completed.
   }
@@ -152,12 +148,12 @@ export async function deleteCategory(slug, nodeSlug = getActiveQuizNodeSlug()) {
   const resolvedNode = normalizeQuizNodeSlug(nodeSlug);
   const normalizedSlug = normalizeCategorySlug(slug);
   const next = readLocalCategories().filter(
-    (item) => !(item.node_slug === resolvedNode && item.slug === normalizedSlug)
+    (item) => !(domainOf(item) === resolvedNode && item.slug === normalizedSlug)
   );
   writeLocalCategories(next);
 
   try {
-    return await request(`/api/categories/${encodeURIComponent(normalizedSlug)}?nodeSlug=${encodeURIComponent(resolvedNode)}`, { method: 'DELETE' });
+    return await request(`/api/categories/${encodeURIComponent(normalizedSlug)}?domainSlug=${encodeURIComponent(resolvedNode)}`, { method: 'DELETE' });
   } catch {
     // Local deletion already completed.
   }

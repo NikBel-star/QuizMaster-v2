@@ -8,7 +8,7 @@ import QuestionsList from '@/components/editor/QuestionsList';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { motion } from 'framer-motion';
-import { ensureQuizNodeDefaults, getActiveQuizNodeSlug, setActiveQuizNodeSlug } from '@/lib/quizNodes';
+import { ensureQuizNodeDefaults, getActiveQuizNodeSlug, setActiveQuizNodeSlug, refreshDomainsFromApi } from '@/lib/quizNodes';
 import { getCategories } from '@/api/categories';
 
 export default function Editor() {
@@ -24,6 +24,11 @@ export default function Editor() {
     const initialized = ensureQuizNodeDefaults();
     setNodes(initialized);
     setActiveNodeSlugState(getActiveQuizNodeSlug());
+    // Server-truth domain cache refresh (Phase 5.4); cache fallback on failure.
+    refreshDomainsFromApi().then((refreshed) => {
+      setNodes(refreshed);
+      setActiveNodeSlugState(getActiveQuizNodeSlug());
+    });
   }, []);
 
   useEffect(() => {

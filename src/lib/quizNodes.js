@@ -1,6 +1,8 @@
 const STORAGE_KEY = 'quiz_nodes_v1';
 const ACTIVE_KEY = 'quiz_active_node_v1';
 
+import { getDomains } from '../api/domains.js';
+
 export const DEFAULT_NODE = {
   slug: 'javascript',
   label: 'JavaScript',
@@ -83,6 +85,29 @@ export function getQuizNode(slug) {
 
 export function saveQuizNodes(nodes) {
   return persistNodes(nodes);
+}
+
+// Refresh the localStorage domain cache from `/api/domains` (async). The cache
+// stays the synchronous source for the UI; server truth wins on the next
+// refresh, and a fetch failure falls back to the current cache (Phase 5.4).
+export async function refreshDomainsFromApi() {
+  let domains = [];
+  try {
+    domains = await getDomains();
+  } catch {
+    domains = [];
+  }
+  if (!Array.isArray(domains) || domains.length === 0) return getQuizNodes();
+
+  const next = ensureDefaultNode(
+    domains.map((domain) => ({
+      slug: normalizeSlug(domain?.slug),
+      label: normalizeLabel(domain?.label, domain?.slug),
+      isDefault: domain?.slug === DEFAULT_NODE.slug || Boolean(domain?.isDefault),
+      createdAt: domain?.createdAt || Date.now(),
+    }))
+  );
+  return persistNodes(next);
 }
 
 export function upsertQuizNode(input) {
