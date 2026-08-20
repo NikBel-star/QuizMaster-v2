@@ -18,6 +18,7 @@ import {
   domainToWire,
   domainToDb,
   normalizeSlug,
+  buildQuizBankDocument,
 } from './src/lib/schema.js';
 import compression from 'compression';
 import { clerkMiddleware, requireAuth, getAuth } from '@clerk/express';
@@ -403,6 +404,71 @@ app.delete('/api/domains/:slug', requireAuthOrReject, async (req, res) => {
     }
     await db.run('DELETE FROM domains WHERE slug = ? AND user_id = ?', [slug, userId]);
     res.json({ success: true });
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
+// ── Quiz Bank (hierarchical market document) ────────────────────
+app.get('/api/quiz-bank/:domainSlug', async (req, res) => {
+  try {
+    const domainSlug = normalizeSlug(req.params.domainSlug);
+    const sourceParam = req.query.source || 'builtin';
+    const userId = getAuthUserId(req);
+    const hasCustomAccess = Boolean(userId) && (await hasAccess(userId));
+
+    const domainRow = await db.get('SELECT * FROM domains WHERE slug = ?', [domainSlug]);
+    if (!domainRow) {
+      return res.status(404).json({ error: 'Domain not found' });
+    }
+
+    const params = [];
+    const clauses = [];
+
+    if (sourceParam === 'builtin') {
+      clauses.push('source = ?');
+      params.push('builtin');
+    } else if (sourceParam === 'all') {
+      if (hasCustomAccess) {
+        clauses.push('(source = ? OR user_id = ?)');
+        params.push('builtin', userId);
+      } else {
+        clauses.push('source = ?');
+        params.push('builtin');
+      }
+    } else {
+      // source=custom (default) — auth-scoped (Refinement 1)
+      if (hasCustomAccess) {
+        clauses.push('source = ? AND user_id = ?');
+        params.push('custom', userId);
+      } else {
+        clauses.push('source = ?');
+        params.push('builtin');
+      }
+    }
+
+    if (domainSlug) {
+      clauses.push('node_slug = ?');
+      params.push(domainSlug);
+    }
+
+    const where = clauses.length ? `WHERE ${clauses.join(' AND ')}` : '';
+
+    const [categories, mcqRows, fillRows] = await Promise.all([
+      db.all(`SELECT * FROM categories ${where} ORDER BY label ASC`, params),
+      db.all(`SELECT * FROM custom_questions ${where} ORDER BY id ASC`, params),
+      db.all(`SELECT * FROM fill_blank_questions ${where} ORDER BY id ASC`, params),
+    ]);
+
+    const doc = buildQuizBankDocument({
+      domain: domainToWire(domainRow),
+      categories: categories.map(categoryToWire),
+      quizzes: [
+        ...mcqRows.map(normalizeMcqToWire),
+        ...fillRows.map(normalizeFillBlankToWire),
+      ],
+    });
+    res.json(doc);
   } catch (error) {
     res.status(500).json({ error: error.message });
   }

@@ -407,14 +407,14 @@ smallest blast radius (one new route, zero changes to existing GET routes).
 
 **Verification**: `curl -s 'http://127.0.0.1:3945/api/quiz-bank/javascript?source=builtin' | node -e "…assert doc.domain.slug==='javascript', every quiz has type/domainSlug/level/categorySlug, sum of leaf quizzes === flat GET length…"`. Full parity: `node scripts/verify-shape.mjs http://127.0.0.1:3945 javascript`.
 
-- [ ] 4.1 New route `GET /api/quiz-bank/:domainSlug` in `server.js`: normalize
+- [x] 4.1 New route `GET /api/quiz-bank/:domainSlug` in `server.js`: normalize
         slug; 404 if domain not found in `domains`; load categories + both quiz
         tables for the node under the existing access policy (guest → builtin
         only; auth+access → + own rows — same WHERE logic as `443-487`)
         and build `buildQuizBankDocument({ domain: domainToWire, categories,
         quizzes: [...normalizeMcqToWire(rows), ...normalizeFillBlankToWire(rows)] })`.
         Query params mirrored from existing routes: `source` (builtin|custom|all).
-- [ ] 4.2 Create `scripts/verify-shape.mjs` (plain Node, global `fetch`): given
+- [x] 4.2 Create `scripts/verify-shape.mjs` (plain Node, global `fetch`): given
         `BASE_URL` + `domainSlug`, (a) fetch `/api/quiz-bank/:slug` and the flat
         `/api/questions` + `/api/fill-blank-questions` (same `source`); (b) build
         the localStorage-equivalent snapshot by running the SAME
@@ -422,7 +422,16 @@ smallest blast radius (one new route, zero changes to existing GET routes).
         (c) assert structural key-set equality (`type`, ancestors,
         `isBuiltIn`, `userId`, variant fields) for every leaf quiz and category
         row; exit 0 on parity, 1 with a diff dump.
-- [ ] 4.3 Add `"verify:shape": "node scripts/verify-shape.mjs"` to `package.json`.
+- [x] 4.3 Add `"verify:shape": "node scripts/verify-shape.mjs"` to `package.json`.
+
+**Unit 4 complete (2026-08-20):** `GET /api/quiz-bank/:domainSlug` returns the
+canonical hierarchical document (builtin access policy, 404 on unknown domain);
+`scripts/verify-shape.mjs` proves market ⇄ local parity; `pnpm verify:shape`
+wired. `pnpm test` 12/12 pass; `pnpm build` ✓; `pnpm lint` ✓; `pnpm typecheck`
+✓. Smoke (`DB_PATH=/tmp/qm-45.sqlite PORT=3945`): quiz-bank doc for `javascript`
+→ 10 categories across levels, 74 leaf quizzes; `node scripts/verify-shape.mjs
+http://127.0.0.1:3945 javascript builtin` → "shape parity OK" (exit 0);
+unknown domain slug → 404.
 
 **Rollback 4**: one commit. Reverting removes the aggregate route + script;
 per-entity GET routes remain canonical (Phase 2), nothing else depends on it.
