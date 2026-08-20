@@ -2,10 +2,10 @@
 
 ## 0. Project Purpose and Operational Context
 
-QuizMaster V2 is a JavaScript-quiz learning platform. It is a React 18 SPA
-(frontend in `src/`), served in dev by Vite, with an Express backend
-(`server.js`) and a SQLite database. It is a single-package repo (not a
-monorepo) and is not yet productionized.
+QuizMaster V2 is a JavaScript-quiz learning platform. It is a React 19 SPA
+(frontend in `src/`, react-router-dom 7), served in dev by Vite 8 (Rolldown),
+with an Express 5 backend (`server.js`) and a SQLite database. It is a
+single-package repo (not a monorepo) and is not yet productionized.
 
 Entrypoints:
 - Frontend: `index.html` -> `src/main.jsx` -> `src/App.jsx` (React Router:
@@ -17,7 +17,8 @@ Persistence:
   at the repo root, gitignored (not tracked) and self-seeding builtin content
   on first run; the path is overridable via the `DB_PATH` env var.
 - Non-DB user state lives in browser localStorage keys: `quiz_nodes_v1`,
-  `quiz_active_node_v1`, `quiz_categories_v1`, `app-theme`.
+  `quiz_active_node_v1`, `quiz_categories_v1`, `quiz_custom_questions_v1`,
+  `quiz_custom_fill_blank_v1`, `quiz_auth_token_v1`, `app-theme`, `quiz_lang`.
 - Questions, categories, and history are node-scoped via `node_slug`.
 
 External services for local operation: **none**. No Docker/Redis/DB server.
@@ -28,16 +29,38 @@ backend only through the Vite proxy in `vite.config.js` (`/api ->
 Config precedence: shell env > `.env` > defaults for `HOST`/`PORT`/`DB_PATH`
 (see `server.js` dotenv loading and `vite.config.js` `loadEnv`).
 
+Auth (Clerk Core 3) is wired end-to-end but runtime-optional:
+- Backend: `clerkMiddleware()` mounts only when `CLERK_SECRET_KEY` is set;
+  protected routes use `requireAuthOrReject` (mounts as `requireAuth()` when
+  keys present, plain 401-rejecting middleware otherwise) — `server.js`.
+- Frontend: `ClerkProvider` + `AuthBridge` mount only when
+  `VITE_CLERK_PUBLISHABLE_KEY` is set; session token is bridged to the client
+  and attached as `Authorization: Bearer` on `/api/*` calls (see `src/main.jsx`,
+  `src/api/auth.js`, `src/api/client/httpClient.js`).
+- Anonymous/local-first mode: with no keys the app works fully locally; the
+  client guard on `/history` is bypassed and protected mutations 401 on the
+  server while the client falls back to localStorage (by design).
+- Env vars (see `.env.example`): `CLERK_SECRET_KEY`, `CLERK_PUBLISHABLE_KEY`,
+  `VITE_CLERK_PUBLISHABLE_KEY`. Never commit real values.
+
+Route-protection rule (server.js): every `GET` (`/api/categories`,
+`/api/questions`, `/api/fill-blank-questions`, `/health`) is public; every
+mutation (`POST`/`DELETE` on questions, fill-blank, categories) plus
+`/api/history` (GET and POST) passes `requireAuthOrReject`. History is the
+only user-scoped entity (`quiz_history.user_id`); custom questions, fill-blank
+rows, and categories are currently a **shared global store** (no `user_id`) —
+per-user ownership is a planned Phase-4 (Stripe) change, not current behavior.
+
 Notable dormant dependencies: Stripe SDK packages (`@stripe/*`) are installed
-but not wired into any code. There is no authentication layer yet (no
-login/session anywhere).
+and split into a `stripe-vendor` manual chunk (`vite.config.js`) but are wired
+into no code — left pinned for Phase 4.
 
 ## 1. Project Layout
 
 - Package manager: pnpm (scripts use pnpm). The only lockfile is
   `pnpm-lock.yaml`; `packageManager: pnpm@10.15.0` is pinned in `package.json`.
-- Runtime: Node 18+, pinned via `"engines": { "node": ">=18", "pnpm": ">=9" }`
-  in `package.json`. No `.nvmrc`.
+- Runtime: Node 20.9+, pinned via `"engines": { "node": ">=20.9.0", "pnpm": ">=9" }`
+  in `package.json` (Clerk Core 3 floor). No `.nvmrc`.
 - Monorepo: No.
 - Task runner: None (no turbo/nx).
 
@@ -85,14 +108,26 @@ login/session anywhere).
   `src/components/{layout,quiz,editor,settings,common,ui}`, `src/lib`
   (data/helpers), `src/hooks`, `src/utils`.
 - `src/api` (filled in Phase 2b) holds all `/api/*` fetch logic:
-  `src/api/{client/httpClient.js, quiz.js, history.js, categories.js}`.
-  `src/utils` has no real use yet. `src/lib` is excluded from both eslint and
+  `src/api/{client/httpClient.js, quiz.js, history.js, categories.js, auth.js}`.
+  `src/utils` has no real use yet (only a shadcn `index.ts` leftover; `cn`
+  comes from `src/lib/utils.js`). `src/lib` is excluded from both eslint and
   the jsconfig include; `src/api` is linted (eslint) but excluded from the
   jsconfig include — lint covers the api layer, typecheck covers neither.
+- Local-first fail-safe (Phase 2 design, keep it): writes hit localStorage
+  first, then sync to `/api/*` best-effort; a 401 or fetch failure is expected
+  in anonymous mode and never surfaced as a hard error — see the try/catch
+  patterns in `src/api/quiz.js` (`saveCustomQuestion`, `deleteCustomQuestion`)
+  and `src/api/categories.js`. Do not "fix" these fallbacks into hard failures
+  without a deliberate online/offline policy.
 - Data model: everything is node-scoped (`node_slug`); categories are scoped
   per node with constants in `src/lib/quizCategories.js` (data) and API access
   via `src/api/categories.js`; active node handled in `src/lib/quizNodes.js`.
 - Localization: `src/lib/i18n.jsx` defines en/ka/ru strings.
+- Clerk Core 3 gotchas (repo knowledge, from Phase 3): `getAuth(req)` replaces
+  `req.auth`; `<Show when="signed-in|signed-out">` replaces the removed
+  `<SignedIn>/<SignedOut>`; never enable Clerk's `clerkFrontendApiProxy` opt-in
+  (CVE-2026-34076). See `plan-docs/phase-03-clerk-auth-plan.md` for the full
+  design.
 
 ## 5. Agent Conventions
 
@@ -130,4 +165,6 @@ locked architecture blueprint).
   `src/api/` only; `src/lib` is data + pure helpers + composition.
 - Do not use `@/` alias imports in code reachable from `server.js` (Node ESM
   has no alias resolver) — use relative `.js` paths there.
-- Do not delete `plan-docs/production-launch-plan.md` (production roadmap).
+- Do not delete `plan-docs/production-launch-plan.md` (production roadmap),
+  `plan-docs/phase-03-clerk-auth-plan.md` (Clerk design), or
+  `plan-docs/subscriptions-stripe-plan.md` (Phase 4 billing roadmap).
