@@ -1,7 +1,8 @@
 ---
 type: execution
-status: draft
+status: completed
 date: 2026-08-19
+completed: 2026-08-20
 validated_by: build-agent
 depends_on: [phase-03-complete]
 tags: [depviz, modernization, react, express, vite, router, phase-3.5]
@@ -204,7 +205,27 @@ on — no half-done dependency states land in any commit.
 
 ## Open questions for the owner (validate before execution)
 
-1. Dormant removal: **Option 1 (remove) or Option 2 (keep pinned)?**
-2. Confirm unit commit order: Tier1 → A(vite) → B(react19) → C(express) →
-   D(router) → E(batch)? (B before A is also viable; B recommended first so
-   later visual units test on React 19.)
+1. Dormant removal: **Option 1 (remove) or Option 2 (keep pinned)?** → **Option 1 (remove).** Owner approved 2026-08-20; 15 dormant packages removed in the hygiene commit `68778d6` (`react-quill`, `react-leaflet`, `three`, `recharts`, `jspdf`, `html2canvas`, `moment`, `zod`, `@hookform/resolvers`, `lodash`, `@hello-pangea/dnd`, `react-markdown`, `react-hot-toast`, `canvas-confetti`, `baseline-browser-mapping`) + `manualChunks` cleaned. Stripe deps (`@stripe/*`) kept pinned per plan.
+2. Confirm unit commit order: Tier1 → A(vite) → B(react19) → C(express) → D(router) → E(batch)? → **Confirmed with adjusted order:** Tier1 → **B (react 19)** → **A (vite 8)** → C(express) → D(router) → E(batch), so later visual units run on React 19. Owner approved 2026-08-20.
+
+## Completion log (2026-08-20)
+
+All units executed, validated, and committed. Final full-regression on the finished
+`package.json`/`pnpm-lock.yaml`: `pnpm build` · `pnpm lint` · `pnpm typecheck` all clean;
+6-route headless-CDP browser smoke (console/network monitored) → **0 new regressions**;
+both auth modes verified (anonymous `401` matrix / Clerk-dummy-keys `302` redirect matrix);
+`/health` sqlite3 `SELECT 1` → `200`. Pre-existing ⚠️ `/history`-401-empty-state and
+`/settings` color-input warning remain in backlog as designed. Working tree clean.
+
+| Unit | Final version | Commit |
+|---|---|---|
+| Hygiene (dormant removal + manualChunks) | 15 deps removed | `68778d6` |
+| Tier 1 (date-fns / @types/node / globals) | date-fns 4.4.0, @types/node 26.2.0, globals 17.11.0 | `5c9811d` |
+| Unit B — react / react-dom / @types | react + react-dom 19.2.8, @types/react 19.2.18, @types/react-dom 19.2.4 | `7704947` |
+| Unit A — vite / @vitejs/plugin-react | vite 8.2.1, @vitejs/plugin-react 6.0.5 | `80f3257` |
+| Unit C — express | express 5.2.1 (server.js unchanged) | `06a7f58` |
+| Unit D — react-router-dom | react-router-dom 7.18.2 (src unchanged) | `25bca94` |
+| Unit E — remaining majors | framer-motion 13.1.0, lucide-react 1.33.0, react-day-picker 10.0.1, react-resizable-panels 4.12.3, sqlite3 6.0.1, concurrently 10.0.5 (→dev), eslint-plugin-react-hooks 7.1.1, eslint-plugin-react-refresh 0.5.4 | `55762b8` (restorePoint1) |
+
+Deferred per plan: `tailwindcss` 4.x, `typescript` 7.x, `eslint` 10 (blocked by
+`eslint-plugin-react@7.37.5` peer `^9.7`), `@stripe/*` (Phase 4).**
