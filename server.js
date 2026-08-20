@@ -15,6 +15,9 @@ import {
   quizToDb,
   categoryToWire,
   categoryToDb,
+  domainToWire,
+  domainToDb,
+  normalizeSlug,
 } from './src/lib/schema.js';
 import compression from 'compression';
 import { clerkMiddleware, requireAuth, getAuth } from '@clerk/express';
@@ -215,6 +218,14 @@ async function seedBuiltInQuestions() {
   }
 }
 
+async function seedBuiltInDomain() {
+  await db.run(
+    `INSERT OR IGNORE INTO domains (slug, label, is_default, user_id, source, created_at)
+     VALUES (?, ?, ?, ?, ?, ?)`,
+    [DEFAULT_NODE_SLUG, 'JavaScript', 1, '', 'builtin', new Date().toISOString()]
+  );
+}
+
 async function seedBuiltInCategories() {
   const rows = await db.get('SELECT COUNT(*) AS count FROM categories WHERE source = ?', ['builtin']);
   if (rows?.count) return;
@@ -296,6 +307,17 @@ async function initializeDB() {
   `);
 
   await db.exec(`
+    CREATE TABLE IF NOT EXISTS domains (
+      slug TEXT PRIMARY KEY,
+      label TEXT NOT NULL,
+      is_default INTEGER NOT NULL DEFAULT 0,
+      user_id TEXT DEFAULT '',
+      source TEXT DEFAULT 'builtin',
+      created_at TEXT
+    );
+  `);
+
+  await db.exec(`
     CREATE TABLE IF NOT EXISTS subscriptions (
       user_id               TEXT PRIMARY KEY,           -- Clerk userId
       stripe_customer_id    TEXT,
@@ -318,10 +340,75 @@ async function initializeDB() {
   await ensureColumn('quiz_history', 'node_slug', "node_slug TEXT DEFAULT 'javascript'");
   await ensureColumn('quiz_history', 'user_id', "user_id TEXT DEFAULT ''");
 
+  await seedBuiltInDomain();
   await seedBuiltInCategories();
   await seedBuiltInQuestions();
 }
 
+// ── Domains ─────────────────────────────────────────────────────
+app.get('/api/domains', async (req, res) => {
+  try {
+    const rows = await db.all('SELECT * FROM domains ORDER BY is_default DESC, label ASC');
+    res.json(rows.map(domainToWire));
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
+app.post('/api/domains', requireAuthOrReject, async (req, res) => {
+  try {
+    const userId = await requireAccessOr403(req, res);
+    if (!userId) return;
+    const body = req.body || {};
+    const slug = normalizeSlug(body.slug);
+    if (!slug) {
+      return res.status(400).json({ error: 'Domain slug is required' });
+    }
+    const label = String(body.label || '').trim() || normalizeCategoryLabel(body.slug, slug);
+    // Builtin content is immutable + public; never let a user's INSERT
+    // REPLACE clobber a builtin row. Cross-user REPLACE is also rejected
+    // (ownership guard, mirrors categories POST).
+    const existingDomain = await db.get('SELECT source, user_id FROM domains WHERE slug = ?', [slug]);
+    if (existingDomain?.source === 'builtin') {
+      return res.status(409).json({ error: 'Cannot overwrite a built-in domain' });
+    }
+    if (existingDomain?.user_id && existingDomain.user_id !== userId) {
+      return res.status(409).json({ error: 'Domain belongs to another user' });
+    }
+    // User domains are never the default (is_default stays 0).
+    const dbDomain = domainToDb({ slug, label, isDefault: false, source: 'custom', userId, createdAt: new Date().toISOString() });
+    await db.run(
+      `INSERT OR REPLACE INTO domains (slug, label, is_default, user_id, source, created_at)
+       VALUES (?, ?, ?, ?, ?, ?)`,
+      [dbDomain.slug, dbDomain.label, dbDomain.isDefault ? 1 : 0, dbDomain.userId, dbDomain.source, dbDomain.createdAt]
+    );
+    res.json(domainToWire({ slug, label, is_default: 0, source: 'custom', user_id: userId, created_at: dbDomain.createdAt }));
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
+app.delete('/api/domains/:slug', requireAuthOrReject, async (req, res) => {
+  try {
+    const userId = await requireAccessOr403(req, res);
+    if (!userId) return;
+    const slug = normalizeSlug(req.params.slug);
+    // Builtin default cannot be deleted (mirrors category ownership rule).
+    const existingDomain = await db.get('SELECT source, user_id FROM domains WHERE slug = ?', [slug]);
+    if (existingDomain?.source === 'builtin') {
+      return res.status(409).json({ error: 'Cannot delete a built-in domain' });
+    }
+    if (existingDomain?.user_id && existingDomain.user_id !== userId) {
+      return res.status(409).json({ error: 'Domain belongs to another user' });
+    }
+    await db.run('DELETE FROM domains WHERE slug = ? AND user_id = ?', [slug, userId]);
+    res.json({ success: true });
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
+// ── Categories ──────────────────────────────────────────────────
 app.get('/api/categories', async (req, res) => {
   try {
     const nodeSlug = normalizeNodeSlug(req.query.domainSlug || req.query.nodeSlug || req.query.node_slug);

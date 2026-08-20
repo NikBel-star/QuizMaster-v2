@@ -347,7 +347,7 @@ levels"); localStorage nodes demote to cache in Phase 5. Default
 - `curl -s -o /dev/null -w '%{http_code}' -X POST http://127.0.0.1:3946/api/domains -H 'Content-Type: application/json' -d '{"slug":"python"}'` → `401` (anonymous).
 - `curl -s -o /dev/null -w '%{http_code}' -X DELETE http://127.0.0.1:3946/api/domains/javascript` → `401`.
 
-- [ ] 3.1 In `initializeDB()` (`server.js:264-342`) add:
+- [x] 3.1 In `initializeDB()` (`server.js:264-342`) add:
 
 ```sql
 CREATE TABLE IF NOT EXISTS domains (
@@ -360,25 +360,34 @@ CREATE TABLE IF NOT EXISTS domains (
 );
 ```
 
-- [ ] 3.2 Add `seedBuiltInDomain()` called from `initializeDB()` (before
+- [x] 3.2 Add `seedBuiltInDomain()` called from `initializeDB()` (before
         `seedBuiltInCategories`): `INSERT OR IGNORE INTO domains (slug, label, is_default, user_id, source, created_at) VALUES ('javascript','JavaScript',1,'','builtin', <now ISO>)`.
-- [ ] 3.3 New route `GET /api/domains` (public): returns all rows mapped via
+- [x] 3.3 New route `GET /api/domains` (public): returns all rows mapped via
         `domainToWire(row)`, ordered by `is_default DESC, label ASC`. Public GET
         per AGENTS route-protection rule.
-- [ ] 3.4 New `POST /api/domains` (`requireAuthOrReject` → `requireAccessOr403`):
+- [x] 3.4 New `POST /api/domains` (`requireAuthOrReject` → `requireAccessOr403`):
         slug = `normalizeSlug(body.slug)`, `is_default=0` always for user domains,
         guard mirroring categories (`server.js:410-416`): reject 409 if
         `existingDomain.source==='builtin'`, 409 if owned by another user,
         else `INSERT OR REPLACE INTO domains (…, user_id, created_at)`.
-- [ ] 3.5 New `DELETE /api/domains/:slug` (`requireAuthOrReject` →
+- [x] 3.5 New `DELETE /api/domains/:slug` (`requireAuthOrReject` →
         `requireAccessOr403`): `DELETE FROM domains WHERE slug=? AND user_id=?`;
         builtin default `javascript` cannot be deleted (early 409 when
         `source='builtin'`).
-- [ ] 3.6 Ownership-policy note: custom rows on all three ancestor levels get
+- [x] 3.6 Ownership-policy note: custom rows on all three ancestor levels get
         `user_id = requireAccessOr403(...)` (already true for questions/
         categories/fill-blank — verified `server.js:491,591,398`). The `domains`
         table closes the chain. **Per-content `required_tier` is NOT added**
         (deferred, chunk F.5).
+
+**Unit 3 complete (2026-08-20):** `domains` table seeded with builtin
+`javascript` default; `/api/domains` GET/POST/DELETE routes live with the same
+ownership policy as categories (builtin immutable + cross-user 409).
+`domainToWire` gained `isBuiltIn` (plan verification requirement). `pnpm test`
+12/12 pass; `pnpm build` ✓; `pnpm lint` ✓. DB smoke (`DB_PATH=/tmp/qm-46.sqlite
+PORT=3946`): guest `GET /api/domains` → `{slug:'javascript', label:'JavaScript',
+isDefault:true, source:'builtin', isBuiltIn:true, userId:'', createdAt}`;
+anonymous POST + DELETE → 401; builtin quiz GETs unaffected.
 
 **Rollback 3**: one commit. Revert removes `domains` table routes + seed; client
 `quizNodes.js` still works localStorage-only (fallback in Phase 5 keeps keys).

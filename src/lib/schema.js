@@ -221,6 +221,7 @@ export function domainToWire(row) {
     label: String(pick(row, 'label') ?? ''),
     isDefault: Boolean(pick(row, 'isDefault', 'is_default')),
     source,
+    isBuiltIn: isBuiltIn(source),
     userId: String(pick(row, 'userId', 'user_id') ?? SYSTEM_USER_ID) || SYSTEM_USER_ID,
     createdAt: String(pick(row, 'createdAt', 'created_at') ?? ''),
   };

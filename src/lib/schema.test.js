@@ -177,6 +177,8 @@ test('domain round-trip', () => {
   assert.equal(wire.slug, 'javascript');
   assert.equal(wire.label, 'JavaScript');
   assert.equal(wire.isDefault, true);
+  assert.equal(wire.source, 'builtin');
+  assert.equal(wire.isBuiltIn, true);
   assert.equal(wire.userId, '');
   assert.equal(wire.createdAt, '2026-01-01T00:00:00Z');
 
