@@ -8,6 +8,14 @@ import { randomUUID } from 'crypto';
 import { fileURLToPath } from 'url';
 import { defaultQuestions, CATEGORIES } from './src/lib/quizData.js';
 import { fillBlankQuestions } from './src/lib/fillBlankData.js';
+import {
+  normalizeMcqToWire,
+  normalizeFillBlankToWire,
+  parseQuizFromWire,
+  quizToDb,
+  categoryToWire,
+  categoryToDb,
+} from './src/lib/schema.js';
 import compression from 'compression';
 import { clerkMiddleware, requireAuth, getAuth } from '@clerk/express';
 
@@ -113,39 +121,12 @@ function normalizeNodeSlug(value) {
     .replace(/^-+|-+$/g, '') || DEFAULT_NODE_SLUG;
 }
 
-function tryParse(value) {
-  try {
-    return JSON.parse(value);
-  } catch {
-    return value;
-  }
-}
-
 function parseMcqRow(row) {
-  return {
-    ...row,
-    question: tryParse(row.question),
-    options: tryParse(row.options),
-    explanation: tryParse(row.explanation),
-    source: row.source || 'custom',
-    node_slug: row.node_slug || DEFAULT_NODE_SLUG,
-    isBuiltIn: row.source === 'builtin',
-    type: 'mcq',
-  };
+  return normalizeMcqToWire(row);
 }
 
 function parseFillBlankRow(row) {
-  return {
-    ...row,
-    instruction: tryParse(row.instruction),
-    answers: tryParse(row.answers),
-    wordBank: tryParse(row.wordBank),
-    explanation: tryParse(row.explanation),
-    source: row.source || 'custom',
-    node_slug: row.node_slug || DEFAULT_NODE_SLUG,
-    isBuiltIn: row.source === 'builtin',
-    type: 'fill-blank',
-  };
+  return normalizeFillBlankToWire(row);
 }
 
 function normalizeCategorySlug(value) {
@@ -343,7 +324,7 @@ async function initializeDB() {
 
 app.get('/api/categories', async (req, res) => {
   try {
-    const nodeSlug = normalizeNodeSlug(req.query.nodeSlug || req.query.node_slug);
+    const nodeSlug = normalizeNodeSlug(req.query.domainSlug || req.query.nodeSlug || req.query.node_slug);
     const requestedSource = req.query.source || 'custom';
     const userId = getAuthUserId(req);
     const hasCustomAccess = Boolean(userId) && (await hasAccess(userId));
@@ -380,14 +361,7 @@ app.get('/api/categories', async (req, res) => {
 
     const where = clauses.length ? `WHERE ${clauses.join(' AND ')}` : '';
     const rows = await db.all(`SELECT * FROM categories ${where} ORDER BY label ASC`, params);
-    res.json(rows.map((row) => ({
-      ...row,
-      slug: row.slug,
-      label: row.label,
-      node_slug: row.node_slug,
-      source: row.source || 'custom',
-      isBuiltIn: row.source === 'builtin',
-    })));
+    res.json(rows.map(categoryToWire));
   } catch (error) {
     res.status(500).json({ error: error.message });
   }
@@ -415,13 +389,14 @@ app.post('/api/categories', requireAuthOrReject, async (req, res) => {
       return res.status(409).json({ error: 'Category belongs to another user' });
     }
 
+    const dbCategory = categoryToDb({ slug, label, domainSlug: nodeSlug, source, userId });
     await db.run(
       `INSERT OR REPLACE INTO categories (slug, label, node_slug, source, user_id)
        VALUES (?, ?, ?, ?, ?)`,
-      [slug, label, nodeSlug, source, userId]
+      [dbCategory.slug, dbCategory.label, dbCategory.domainSlug, dbCategory.source, dbCategory.userId]
     );
 
-    res.json({ success: true, slug, label, node_slug: nodeSlug, source });
+    res.json(categoryToWire({ slug, label, node_slug: nodeSlug, source, user_id: userId, is_default: 0 }));
   } catch (error) {
     res.status(500).json({ error: error.message });
   }
@@ -442,7 +417,7 @@ app.delete('/api/categories/:slug', requireAuthOrReject, async (req, res) => {
 
 app.get('/api/questions', async (req, res) => {
   try {
-    const nodeSlug = normalizeNodeSlug(req.query.nodeSlug || req.query.node_slug);
+    const nodeSlug = normalizeNodeSlug(req.query.domainSlug || req.query.nodeSlug || req.query.node_slug);
     const requestedSource = req.query.source || 'custom';
     const userId = getAuthUserId(req);
     const hasCustomAccess = Boolean(userId) && (await hasAccess(userId));
@@ -504,22 +479,12 @@ app.post('/api/questions', requireAuthOrReject, async (req, res) => {
     } else if (existing?.user_id && existing.user_id !== userId) {
       return res.status(409).json({ error: 'Question belongs to another user' });
     }
+    const canon = parseQuizFromWire({ ...q, type: 'mcq' });
+    const dbShape = quizToDb({ ...canon, id, domainSlug: nodeSlug, source, userId });
     await db.run(
-      `INSERT OR REPLACE INTO custom_questions
-        (id, category, question, options, correctIndex, explanation, difficulty, node_slug, source, user_id)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-      [
-        id,
-        q.category,
-        JSON.stringify(q.question),
-        JSON.stringify(q.options),
-        q.correctIndex,
-        JSON.stringify(q.explanation),
-        q.difficulty,
-        nodeSlug,
-        source,
-        userId
-      ]
+      `INSERT OR REPLACE INTO custom_questions (${dbShape.columns.join(', ')})
+       VALUES (${dbShape.columns.map(() => '?').join(', ')})`,
+      dbShape.values
     );
     res.json({ success: true, id });
   } catch (error) {
@@ -541,7 +506,7 @@ app.delete('/api/questions/:id', requireAuthOrReject, async (req, res) => {
 // ── Fill-Blank Questions ────────────────────────────────────────
 app.get('/api/fill-blank-questions', async (req, res) => {
   try {
-    const nodeSlug = normalizeNodeSlug(req.query.nodeSlug || req.query.node_slug);
+    const nodeSlug = normalizeNodeSlug(req.query.domainSlug || req.query.nodeSlug || req.query.node_slug);
     const requestedSource = req.query.source || 'custom';
     const userId = getAuthUserId(req);
     const hasCustomAccess = Boolean(userId) && (await hasAccess(userId));
@@ -603,24 +568,12 @@ app.post('/api/fill-blank-questions', requireAuthOrReject, async (req, res) => {
     }
     const nodeSlug = normalizeNodeSlug(q.nodeSlug || q.node_slug);
     const source = q.source || 'custom';
+    const canon = parseQuizFromWire({ ...q, type: 'fill-blank' });
+    const dbShape = quizToDb({ ...canon, id, domainSlug: nodeSlug, source, userId });
     await db.run(
-      `INSERT OR REPLACE INTO fill_blank_questions
-       (id, category, difficulty, codeSnippet, instruction, template, answers, wordBank, explanation, node_slug, source, user_id)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-      [
-        id,
-        q.category || 'general',
-        q.difficulty || 'beginner',
-        q.codeSnippet || '',
-        typeof q.instruction === 'object' ? JSON.stringify(q.instruction) : q.instruction,
-        q.template,
-        JSON.stringify(q.answers),
-        JSON.stringify(q.wordBank),
-        typeof q.explanation === 'object' ? JSON.stringify(q.explanation) : q.explanation,
-        nodeSlug,
-        source,
-        userId,
-      ]
+      `INSERT OR REPLACE INTO fill_blank_questions (${dbShape.columns.join(', ')})
+       VALUES (${dbShape.values.map(() => '?').join(', ')})`,
+      dbShape.values
     );
     res.json({ success: true, id });
   } catch (error) {

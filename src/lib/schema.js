@@ -140,6 +140,13 @@ export function parseQuizFromWire(input) {
   return normalizeQuizToWire(input, type);
 }
 
+// Serialize a stored cell the way server.js historically handed value/object:
+// objects → JSON.stringify, plain strings pass through unchanged.
+const stringifyCell = (value) => {
+  if (value !== null && typeof value === 'object') return JSON.stringify(value);
+  return value;
+};
+
 // Map a canonical quiz to a DB INSERT shape. Returns { kind, columns, values }.
 // Columns match the existing table DDL (server.js custom_questions 507-510 /
 // fill_blank_questions 607-609); localized objects are JSON.stringify'd.
@@ -151,10 +158,10 @@ export function quizToDb(quiz) {
       values: [
         quiz.id,
         quiz.categorySlug,
-        JSON.stringify(quiz.question),
-        JSON.stringify(quiz.options),
+        stringifyCell(quiz.question),
+        stringifyCell(quiz.options),
         quiz.correctIndex,
-        JSON.stringify(quiz.explanation),
+        stringifyCell(quiz.explanation),
         quiz.level,
         quiz.domainSlug,
         quiz.source,
@@ -171,11 +178,11 @@ export function quizToDb(quiz) {
       quiz.categorySlug || 'general',
       quiz.level || 'beginner',
       quiz.codeSnippet || '',
-      JSON.stringify(quiz.instruction),
+      stringifyCell(quiz.instruction),
       quiz.template,
-      JSON.stringify(quiz.answers),
-      JSON.stringify(quiz.wordBank),
-      JSON.stringify(quiz.explanation),
+      stringifyCell(quiz.answers),
+      stringifyCell(quiz.wordBank),
+      stringifyCell(quiz.explanation),
       quiz.domainSlug,
       quiz.source,
       quiz.userId,

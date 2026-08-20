@@ -294,28 +294,39 @@ door for market payloads.
   `type`, `domainSlug`, `level`, `categorySlug`, `isBuiltIn`, `userId`.
 - `curl -s -o /dev/null -w '%{http_code}' -X POST http://127.0.0.1:3945/api/questions -H 'Content-Type: application/json' -d '{}'` → `401`.
 
-- [ ] 2.1 `server.js:9` — add relative import of the schema module
+- [x] 2.1 `server.js:9` — add relative import of the schema module
         (`import { normalizeMcqToWire, normalizeFillBlankToWire, parseQuizFromWire, quizToDb, categoryToWire } from './src/lib/schema.js'`).
-- [ ] 2.2 Replace `parseMcqRow` (`server.js:124-135`) body with
+- [x] 2.2 Replace `parseMcqRow` (`server.js:124-135`) body with
         `return normalizeMcqToWire(row);` and `parseFillBlankRow` (`137-149`) with
         `return normalizeFillBlankToWire(row);`. Delete the ad-hoc `type`/
         `isBuiltIn`/`node_slug` sprinkling.
-- [ ] 2.3 `GET /api/categories` (`344-394`): map rows via `categoryToWire`; drop
+- [x] 2.3 `GET /api/categories` (`344-394`): map rows via `categoryToWire`; drop
         the inline `{...row, isBuiltIn}` block (`383-390`).
-- [ ] 2.4 `POST /api/questions` (`489-528`): after the existing `requireAuthOrReject`/
+- [x] 2.4 `POST /api/questions` (`489-528`): after the existing `requireAuthOrReject`/
         `requireAccessOr403` guard and builtin/cross-user id protection, replace
         the manual insert (`507-523`) with:
-        `const canon = parseQuizFromWire(q); const { columns, values } = quizToDb({ ...canon, id, nodeSlug: normalizeNodeSlug, source });` →
+        `const canon = parseQuizFromWire({ ...q, type: 'mcq' }); const { columns, values } = quizToDb({ ...canon, id, nodeSlug: normalizeNodeSlug, source });` →
         `INSERT OR REPLACE INTO custom_questions (${columns.join(',')}) VALUES (${columns.map(()=>'?').join(',')})` with the values.
-- [ ] 2.5 `POST /api/fill-blank-questions` (`588-629`) — same replacement using
+- [x] 2.5 `POST /api/fill-blank-questions` (`588-629`) — same replacement using
         `quizToDb(canon).kind === 'fill_blank'`; keep the existing raw-boolean
         fallbacks (`server.js:611-613`) dead — normalize handles them.
-- [ ] 2.6 `POST /api/categories` (`396-428`): normalize `layout` via
+- [x] 2.6 `POST /api/categories` (`396-428`): normalize `layout` via
         `categoryToDb`; keep the builtin-immutable + cross-user 409 guards
         (`410-416`) exactly as-is.
-- [ ] 2.7 Accept `domainSlug` as a 3rd query-param alias wherever `nodeSlug`/
+- [x] 2.7 Accept `domainSlug` as a 3rd query-param alias wherever `nodeSlug`/
         `node_slug` is read in GET routes (`server.js:346`, `445`, `544`):
         `req.query.domainSlug || req.query.nodeSlug || req.query.node_slug`.
+
+**Unit 2 complete (2026-08-20):** `server.js` now emits/consumes canonical shapes
+for all three ancestor levels. `pnpm test` 12/12 pass; `pnpm build` ✓; `pnpm lint`
+✓; `pnpm typecheck` ✓. DB smoke (`DB_PATH=/tmp/qm-45.sqlite PORT=3945`): builtin
+GET on `/api/questions` (55) + `/api/fill-blank-questions` (19) — every row has
+`type/domainSlug/level/categorySlug/isBuiltIn/userId`, no `user_id` leak;
+anonymous POST on all mutation routes → 401; `/api/categories?source=builtin&domainSlug=javascript` → canonical `{slug,label,domainSlug,source,isBuiltIn,userId}`.
+`domainSlug` accepted as query alias everywhere `nodeSlug` was read. POST handlers
+parse via `parseQuizFromWire({ ...q, type: 'mcq'|'fill-blank' })` + `quizToDb`
+(route-fixed type — the current client omits `type`; client canonicalization
+lands in Phase 5, so Phase 2 route typing keeps editors working).
 
 **Rollback 2**: one commit; revert restores prior inline parse behavior. The
 client still tolerates `node_slug` (Phase 5 later removes the mix), so market+local
