@@ -4,6 +4,7 @@ import cors from 'cors';
 import { open } from 'sqlite';
 import sqlite3 from 'sqlite3';
 import path from 'path';
+import { randomUUID } from 'crypto';
 import { fileURLToPath } from 'url';
 import { defaultQuestions, CATEGORIES } from './src/lib/quizData.js';
 import { fillBlankQuestions } from './src/lib/fillBlankData.js';
@@ -33,6 +34,72 @@ if (CLERK_ENABLED) {
 const requireAuthOrReject = CLERK_ENABLED
   ? requireAuth()
   : (req, res) => res.status(401).json({ error: 'Authentication required' });
+
+// ── Entitlements — the single authorization seam (Phase 4A) ───────────
+// hasAccess() is the ONLY entitlement check; no scattered isTrial/isPro
+// branches in routers. Trial provisioning happens ONLY inside mutation
+// handlers (after requireAuthOrReject); GET routes never call
+// provisionTrialIfNeeded (Refinement 3 — a plain page view must not start
+// the 14-day trial clock).
+const TRIAL_DAYS = Number.isFinite(Number(process.env.TRIAL_DAYS)) && Number(process.env.TRIAL_DAYS) > 0
+  ? Number(process.env.TRIAL_DAYS)
+  : 14;
+const TRIAL_MS = TRIAL_DAYS * 24 * 60 * 60 * 1000;
+
+// getAuth() is only valid when Clerk middleware is mounted; callers must
+// not invoke it in anonymous mode (no CLERK_SECRET_KEY).
+function getAuthUserId(req) {
+  if (!CLERK_ENABLED) return null;
+  const { userId } = getAuth(req) ?? {};
+  return userId || null;
+}
+
+async function getSubscription(userId) {
+  return db.get('SELECT * FROM subscriptions WHERE user_id = ?', [userId]);
+}
+
+// Idempotent: an existing row is returned untouched — the trial clock is
+// NEVER reset on repeat mutations.
+async function provisionTrialIfNeeded(userId) {
+  const row = await getSubscription(userId);
+  if (row) return row;
+  const trialEndsAt = new Date(Date.now() + TRIAL_MS).toISOString();
+  await db.run(
+    `INSERT INTO subscriptions (user_id, plan, status, trial_ends_at, updated_at)
+     VALUES (?, 'free', 'trial', ?, ?)`,
+    [userId, trialEndsAt, new Date().toISOString()]
+  );
+  return getSubscription(userId);
+}
+
+async function hasAccess(userId) {
+  if (!userId) return false;
+  const sub = await getSubscription(userId);
+  if (!sub) return false;                           // not provisioned → no custom access
+  if (sub.status === 'active' && sub.plan === 'pro') return true;
+  if (sub.status === 'trial') {
+    return !sub.trial_ends_at || Date.parse(sub.trial_ends_at) > Date.now();
+  }
+  // past_due / canceled / inactive → no custom-content access
+  return false;
+}
+
+// Mutations only (callers are POST/DELETE custom-content routes). Returns
+// userId on success, null after sending 401/403. Express 5 forwards route
+// return values as errors, so failure paths MUST return null (never `res`).
+async function requireAccessOr403(req, res) {
+  const userId = getAuthUserId(req);
+  if (!userId) {
+    res.status(401).json({ error: 'Authentication required' });
+    return null;
+  }
+  await provisionTrialIfNeeded(userId);
+  if (!(await hasAccess(userId))) {
+    res.status(403).json({ error: 'Pro subscription required', requiredPlan: 'pro' });
+    return null;
+  }
+  return userId;
+}
 
 let db;
 
@@ -91,6 +158,16 @@ function normalizeCategoryLabel(value, slug) {
   return String(slug || '')
     .replace(/-/g, ' ')
     .replace(/\b\w/g, (c) => c.toUpperCase());
+}
+
+// Q-C id adoption: clients historically send legacy timestamp ids
+// (`String(Date.now())` / `String(Date.now() + Math.random())`); keep any
+// non-numeric id (UUIDs, stable slugs) but replace numeric timestamps —
+// guaranteed collision-resistant and immune to cross-user REPLACE/overwrite.
+const LEGACY_TIMESTAMP_ID = /^\d+(\.\d+)?$/;
+function resolveContentId(clientId) {
+  if (clientId && !LEGACY_TIMESTAMP_ID.test(String(clientId))) return String(clientId);
+  return randomUUID();
 }
 
 async function ensureColumn(table, columnName, definition) {
@@ -237,6 +314,22 @@ async function initializeDB() {
     );
   `);
 
+  await db.exec(`
+    CREATE TABLE IF NOT EXISTS subscriptions (
+      user_id               TEXT PRIMARY KEY,           -- Clerk userId
+      stripe_customer_id    TEXT,
+      stripe_subscription_id TEXT,
+      plan                  TEXT NOT NULL DEFAULT 'free',   -- 'free'|'pro'
+      status                TEXT NOT NULL DEFAULT 'inactive',-- 'trial'|'active'|'past_due'|'canceled'
+      trial_ends_at         TEXT,
+      current_period_end    TEXT,
+      updated_at            TEXT
+    );
+  `);
+
+  await ensureColumn('custom_questions', 'user_id', "user_id TEXT DEFAULT ''");
+  await ensureColumn('fill_blank_questions', 'user_id', "user_id TEXT DEFAULT ''");
+  await ensureColumn('categories', 'user_id', "user_id TEXT DEFAULT ''");
   await ensureColumn('custom_questions', 'node_slug', "node_slug TEXT DEFAULT 'javascript'");
   await ensureColumn('custom_questions', 'source', "source TEXT DEFAULT 'custom'");
   await ensureColumn('fill_blank_questions', 'node_slug', "node_slug TEXT DEFAULT 'javascript'");
@@ -251,14 +344,35 @@ async function initializeDB() {
 app.get('/api/categories', async (req, res) => {
   try {
     const nodeSlug = normalizeNodeSlug(req.query.nodeSlug || req.query.node_slug);
-    const source = req.query.source || 'custom';
+    const requestedSource = req.query.source || 'custom';
+    const userId = getAuthUserId(req);
+    const hasCustomAccess = Boolean(userId) && (await hasAccess(userId));
+
     const params = [];
     const clauses = [];
 
-    if (source !== 'all') {
+    if (requestedSource === 'builtin') {
       clauses.push('source = ?');
-      params.push(source);
+      params.push('builtin');
+    } else if (requestedSource === 'all') {
+      if (hasCustomAccess) {
+        clauses.push('(source = ? OR user_id = ?)');
+        params.push('builtin', userId);
+      } else {
+        clauses.push('source = ?');
+        params.push('builtin');
+      }
+    } else {
+      // source=custom (default) — auth-scoped (Refinement 1)
+      if (hasCustomAccess) {
+        clauses.push('source = ? AND user_id = ?');
+        params.push('custom', userId);
+      } else {
+        clauses.push('source = ?');
+        params.push('builtin');
+      }
     }
+
     if (nodeSlug) {
       clauses.push('node_slug = ?');
       params.push(nodeSlug);
@@ -281,16 +395,30 @@ app.get('/api/categories', async (req, res) => {
 
 app.post('/api/categories', requireAuthOrReject, async (req, res) => {
   try {
+    const userId = await requireAccessOr403(req, res);
+    if (!userId) return;
     const body = req.body || {};
     const slug = normalizeCategorySlug(body.slug);
     const label = normalizeCategoryLabel(body.label, slug);
     const nodeSlug = normalizeNodeSlug(body.nodeSlug || body.node_slug);
     const source = body.source || 'custom';
 
+// Builtin content is immutable + public; never let a user's INSERT
+    // REPLACE clobber a builtin row (would make it invisible to everyone).
+    // Cross-user REPLACE is also rejected — a user must not overwrite rows
+    // owned by someone else (ownership guard).
+    const existingCategory = await db.get('SELECT source, user_id FROM categories WHERE node_slug = ? AND slug = ?', [nodeSlug, slug]);
+    if (existingCategory?.source === 'builtin') {
+      return res.status(409).json({ error: 'Cannot overwrite a built-in category' });
+    }
+    if (existingCategory?.user_id && existingCategory.user_id !== userId) {
+      return res.status(409).json({ error: 'Category belongs to another user' });
+    }
+
     await db.run(
-      `INSERT OR REPLACE INTO categories (slug, label, node_slug, source)
-       VALUES (?, ?, ?, ?)`,
-      [slug, label, nodeSlug, source]
+      `INSERT OR REPLACE INTO categories (slug, label, node_slug, source, user_id)
+       VALUES (?, ?, ?, ?, ?)`,
+      [slug, label, nodeSlug, source, userId]
     );
 
     res.json({ success: true, slug, label, node_slug: nodeSlug, source });
@@ -301,9 +429,11 @@ app.post('/api/categories', requireAuthOrReject, async (req, res) => {
 
 app.delete('/api/categories/:slug', requireAuthOrReject, async (req, res) => {
   try {
+    const userId = await requireAccessOr403(req, res);
+    if (!userId) return;
     const slug = normalizeCategorySlug(req.params.slug);
     const nodeSlug = normalizeNodeSlug(req.query.nodeSlug || req.query.node_slug);
-    await db.run('DELETE FROM categories WHERE slug = ? AND node_slug = ?', [slug, nodeSlug]);
+    await db.run('DELETE FROM categories WHERE slug = ? AND node_slug = ? AND user_id = ?', [slug, nodeSlug, userId]);
     res.json({ success: true });
   } catch (error) {
     res.status(500).json({ error: error.message });
@@ -313,13 +443,33 @@ app.delete('/api/categories/:slug', requireAuthOrReject, async (req, res) => {
 app.get('/api/questions', async (req, res) => {
   try {
     const nodeSlug = normalizeNodeSlug(req.query.nodeSlug || req.query.node_slug);
-    const source = req.query.source || 'custom';
+    const requestedSource = req.query.source || 'custom';
+    const userId = getAuthUserId(req);
+    const hasCustomAccess = Boolean(userId) && (await hasAccess(userId));
+
     const params = [];
     const clauses = [];
 
-    if (source !== 'all') {
+    if (requestedSource === 'builtin') {
       clauses.push('source = ?');
-      params.push(source);
+      params.push('builtin');
+    } else if (requestedSource === 'all') {
+      if (hasCustomAccess) {
+        clauses.push('(source = ? OR user_id = ?)');
+        params.push('builtin', userId);
+      } else {
+        clauses.push('source = ?');
+        params.push('builtin');
+      }
+    } else {
+      // source=custom (default) — auth-scoped (Refinement 1)
+      if (hasCustomAccess) {
+        clauses.push('source = ? AND user_id = ?');
+        params.push('custom', userId);
+      } else {
+        clauses.push('source = ?');
+        params.push('builtin');
+      }
     }
 
     if (nodeSlug) {
@@ -338,15 +488,28 @@ app.get('/api/questions', async (req, res) => {
 
 app.post('/api/questions', requireAuthOrReject, async (req, res) => {
   try {
+    const userId = await requireAccessOr403(req, res);
+    if (!userId) return;
     const q = req.body;
     const nodeSlug = normalizeNodeSlug(q.nodeSlug || q.node_slug);
     const source = q.source || 'custom';
+    let id = resolveContentId(q.id);
+    // Builtin content is immutable + public; never let a user's INSERT
+    // REPLACE clobber a builtin row (would make it invisible to everyone).
+    // Cross-user REPLACE is also rejected — a user must not overwrite rows
+    // owned by someone else (id-collision / ownership guard).
+    const existing = await db.get('SELECT source, user_id FROM custom_questions WHERE id = ?', [id]);
+    if (existing?.source === 'builtin') {
+      id = randomUUID();
+    } else if (existing?.user_id && existing.user_id !== userId) {
+      return res.status(409).json({ error: 'Question belongs to another user' });
+    }
     await db.run(
       `INSERT OR REPLACE INTO custom_questions
-        (id, category, question, options, correctIndex, explanation, difficulty, node_slug, source)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        (id, category, question, options, correctIndex, explanation, difficulty, node_slug, source, user_id)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       [
-        q.id || String(Date.now()),
+        id,
         q.category,
         JSON.stringify(q.question),
         JSON.stringify(q.options),
@@ -354,10 +517,11 @@ app.post('/api/questions', requireAuthOrReject, async (req, res) => {
         JSON.stringify(q.explanation),
         q.difficulty,
         nodeSlug,
-        source
+        source,
+        userId
       ]
     );
-    res.json({ success: true, id: q.id });
+    res.json({ success: true, id });
   } catch (error) {
     res.status(500).json({ error: error.message });
   }
@@ -365,7 +529,9 @@ app.post('/api/questions', requireAuthOrReject, async (req, res) => {
 
 app.delete('/api/questions/:id', requireAuthOrReject, async (req, res) => {
   try {
-    await db.run('DELETE FROM custom_questions WHERE id = ?', [req.params.id]);
+    const userId = await requireAccessOr403(req, res);
+    if (!userId) return;
+    await db.run('DELETE FROM custom_questions WHERE id = ? AND user_id = ?', [req.params.id, userId]);
     res.json({ success: true });
   } catch (error) {
     res.status(500).json({ error: error.message });
@@ -376,14 +542,35 @@ app.delete('/api/questions/:id', requireAuthOrReject, async (req, res) => {
 app.get('/api/fill-blank-questions', async (req, res) => {
   try {
     const nodeSlug = normalizeNodeSlug(req.query.nodeSlug || req.query.node_slug);
-    const source = req.query.source || 'custom';
+    const requestedSource = req.query.source || 'custom';
+    const userId = getAuthUserId(req);
+    const hasCustomAccess = Boolean(userId) && (await hasAccess(userId));
+
     const params = [];
     const clauses = [];
 
-    if (source !== 'all') {
+    if (requestedSource === 'builtin') {
       clauses.push('source = ?');
-      params.push(source);
+      params.push('builtin');
+    } else if (requestedSource === 'all') {
+      if (hasCustomAccess) {
+        clauses.push('(source = ? OR user_id = ?)');
+        params.push('builtin', userId);
+      } else {
+        clauses.push('source = ?');
+        params.push('builtin');
+      }
+    } else {
+      // source=custom (default) — auth-scoped (Refinement 1)
+      if (hasCustomAccess) {
+        clauses.push('source = ? AND user_id = ?');
+        params.push('custom', userId);
+      } else {
+        clauses.push('source = ?');
+        params.push('builtin');
+      }
     }
+
     if (nodeSlug) {
       clauses.push('node_slug = ?');
       params.push(nodeSlug);
@@ -400,14 +587,26 @@ app.get('/api/fill-blank-questions', async (req, res) => {
 
 app.post('/api/fill-blank-questions', requireAuthOrReject, async (req, res) => {
   try {
+    const userId = await requireAccessOr403(req, res);
+    if (!userId) return;
     const q = req.body;
-    const id = q.id || String(Date.now() + Math.random());
+    let id = resolveContentId(q.id);
+    // Builtin content is immutable + public; never let a user's INSERT
+    // REPLACE clobber a builtin row (would make it invisible to everyone).
+    // Cross-user REPLACE is also rejected — a user must not overwrite rows
+    // owned by someone else (id-collision / ownership guard).
+    const existing = await db.get('SELECT source, user_id FROM fill_blank_questions WHERE id = ?', [id]);
+    if (existing?.source === 'builtin') {
+      id = randomUUID();
+    } else if (existing?.user_id && existing.user_id !== userId) {
+      return res.status(409).json({ error: 'Question belongs to another user' });
+    }
     const nodeSlug = normalizeNodeSlug(q.nodeSlug || q.node_slug);
     const source = q.source || 'custom';
     await db.run(
       `INSERT OR REPLACE INTO fill_blank_questions
-       (id, category, difficulty, codeSnippet, instruction, template, answers, wordBank, explanation, node_slug, source)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+       (id, category, difficulty, codeSnippet, instruction, template, answers, wordBank, explanation, node_slug, source, user_id)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       [
         id,
         q.category || 'general',
@@ -420,6 +619,7 @@ app.post('/api/fill-blank-questions', requireAuthOrReject, async (req, res) => {
         typeof q.explanation === 'object' ? JSON.stringify(q.explanation) : q.explanation,
         nodeSlug,
         source,
+        userId,
       ]
     );
     res.json({ success: true, id });
@@ -430,7 +630,9 @@ app.post('/api/fill-blank-questions', requireAuthOrReject, async (req, res) => {
 
 app.delete('/api/fill-blank-questions/:id', requireAuthOrReject, async (req, res) => {
   try {
-    await db.run('DELETE FROM fill_blank_questions WHERE id = ?', [req.params.id]);
+    const userId = await requireAccessOr403(req, res);
+    if (!userId) return;
+    await db.run('DELETE FROM fill_blank_questions WHERE id = ? AND user_id = ?', [req.params.id, userId]);
     res.json({ success: true });
   } catch (error) {
     res.status(500).json({ error: error.message });

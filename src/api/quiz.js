@@ -111,7 +111,9 @@ export async function saveCustomQuestion(question, nodeSlug = getActiveQuizNodeS
   try {
     const saved = await request('/api/questions', { method: 'POST', body: payload });
     const synced = mergeById([
-      ...readLocalCustomQuestions().filter((item) => String(item.id) !== String(saved.id)),
+      ...readLocalCustomQuestions().filter((item) =>
+        String(item.id) !== String(payload.id) && String(item.id) !== String(saved.id)
+      ),
       { ...payload, ...saved, nodeSlug: resolvedNode },
     ]);
     writeLocalCustomQuestions(synced);
@@ -162,7 +164,9 @@ export async function saveCustomFillBlankQuestion(question, nodeSlug = getActive
   try {
     const saved = await request('/api/fill-blank-questions', { method: 'POST', body: payload });
     const synced = mergeById([
-      ...readLocalCustomFillBlankQuestions().filter((item) => String(item.id) !== String(saved.id)),
+      ...readLocalCustomFillBlankQuestions().filter((item) =>
+        String(item.id) !== String(payload.id) && String(item.id) !== String(saved.id)
+      ),
       { ...payload, ...saved, nodeSlug: resolvedNode },
     ]);
     writeLocalCustomFillBlankQuestions(synced);
