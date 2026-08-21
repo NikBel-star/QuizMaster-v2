@@ -6,8 +6,11 @@
 // GET routes are structurally identical: same canonical key-set for every leaf
 // quiz and category, and the same leaf content.
 //
+// Also validates History endpoint canonical fields when AUTH_TOKEN is provided.
+//
 // Usage:
 //   node scripts/verify-shape.mjs [BASE_URL] [domainSlug] [source]
+//   AUTH_TOKEN=<token> node scripts/verify-shape.mjs
 //   pnpm verify:shape                        (defaults: 127.0.0.1:3945 javascript builtin)
 
 import {
@@ -18,14 +21,17 @@ import {
 const BASE_URL = String(process.argv[2] || 'http://127.0.0.1:3945').replace(/\/+$/, '');
 const DOMAIN_SLUG = process.argv[3] || 'javascript';
 const SOURCE = process.argv[4] || 'builtin';
+const AUTH_TOKEN = process.env.AUTH_TOKEN || '';
 
 const fatal = (message) => {
   console.error(`verify-shape: ${message}`);
   process.exit(1);
 };
 
-const get = async (path) => {
-  const res = await fetch(`${BASE_URL}${path}`);
+const get = async (path, { auth = false } = {}) => {
+  const headers = {};
+  if (auth && AUTH_TOKEN) headers['Authorization'] = `Bearer ${AUTH_TOKEN}`;
+  const res = await fetch(`${BASE_URL}${path}`, { headers });
   if (!res.ok) fatal(`GET ${path} -> ${res.status}`);
   return res.json();
 };
@@ -118,6 +124,33 @@ const main = async () => {
         check(mv === lv, `category ${c.slug}.${key}: ${mv !== lv ? `\n  market: ${mv}\n  local:  ${lv}` : ''}`);
       }
     }
+  }
+
+  // History canonical field validation (requires AUTH_TOKEN).
+  const CANONICAL_HISTORY_KEYS = ['categorySlug', 'domainSlug', 'level'];
+  const LEGACY_HISTORY_KEYS = ['category', 'node_slug', 'difficulty'];
+
+  if (AUTH_TOKEN) {
+    let history;
+    try {
+      history = await get('/api/history', { auth: true });
+    } catch {
+      console.warn('⚠ history fetch skipped (auth may be required)');
+      history = null;
+    }
+    if (Array.isArray(history)) {
+      for (const item of history) {
+        for (const key of CANONICAL_HISTORY_KEYS) {
+          check(key in item, `history ${item.id}: missing canonical field '${key}'`);
+        }
+        for (const key of LEGACY_HISTORY_KEYS) {
+          check(!(key in item), `history ${item.id}: legacy field '${key}' should not be present`);
+        }
+      }
+      console.log(`  history: ${history.length} items checked for canonical fields`);
+    }
+  } else {
+    console.warn('⚠ history check skipped (set AUTH_TOKEN to enable)');
   }
 
   if (failures.length) {
