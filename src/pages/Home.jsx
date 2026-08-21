@@ -112,12 +112,12 @@ export default function Home() {
 
     const resolvedNode = setActiveQuizNodeSlug(activeNodeSlug);
     const params = new URLSearchParams({
-      difficulty,
-      category,
+      level: difficulty,
+      categorySlug: category,
       count: numQuestions,
       timer,
       external: allowExternal,
-      node: resolvedNode,
+      domainSlug: resolvedNode,
     });
     navigate(`/quiz?${params.toString()}`);
   };

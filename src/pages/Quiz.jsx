@@ -16,11 +16,11 @@ export default function Quiz() {
   const { t, lang } = useLanguage();
   const navigate = useNavigate();
   const urlParams = new URLSearchParams(window.location.search);
-  const difficulty = urlParams.get('difficulty') || 'beginner';
-  const category = urlParams.get('category') || 'all';
+  const difficulty = urlParams.get('level') || urlParams.get('difficulty') || 'beginner';
+  const category = urlParams.get('categorySlug') || urlParams.get('category') || 'all';
   const count = parseInt(urlParams.get('count')) || 10;
   const timerDuration = parseInt(urlParams.get('timer')) || 30;
-  const [nodeSlug] = useState(() => setActiveQuizNodeSlug(urlParams.get('node') || getActiveQuizNodeSlug()));
+  const [nodeSlug] = useState(() => setActiveQuizNodeSlug(urlParams.get('domainSlug') || urlParams.get('node') || getActiveQuizNodeSlug()));
 
   const [questions, setQuestions] = useState([]);
   const [currentIndex, setCurrentIndex] = useState(0);
@@ -100,7 +100,7 @@ export default function Quiz() {
         nodeSlug,
       };
     saveQuizResult(result, nodeSlug);
-    navigate(`/results?correct=${correct}&total=${questions.length}&difficulty=${difficulty}&node=${encodeURIComponent(nodeSlug)}`);
+    navigate(`/results?correct=${correct}&total=${questions.length}&level=${difficulty}&domainSlug=${encodeURIComponent(nodeSlug)}`);
   };
 
   const translateQuestion = useCallback((q) => {

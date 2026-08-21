@@ -14,10 +14,10 @@ export default function FillBlankQuiz() {
   const { lang } = useLanguage();
   const navigate = useNavigate();
   const urlParams = new URLSearchParams(window.location.search);
-  const difficulty = urlParams.get('difficulty') || 'beginner';
+  const difficulty = urlParams.get('level') || urlParams.get('difficulty') || 'beginner';
   const count = parseInt(urlParams.get('count')) || 5;
   const timerDuration = parseInt(urlParams.get('timer')) || 60;
-  const [nodeSlug] = useState(() => setActiveQuizNodeSlug(urlParams.get('node') || getActiveQuizNodeSlug()));
+  const [nodeSlug] = useState(() => setActiveQuizNodeSlug(urlParams.get('domainSlug') || urlParams.get('node') || getActiveQuizNodeSlug()));
 
   const [questions, setQuestions] = useState([]);
   const [currentIndex, setCurrentIndex] = useState(0);
@@ -85,7 +85,7 @@ export default function FillBlankQuiz() {
         nodeSlug,
       };
     saveQuizResult(result, nodeSlug);
-    navigate(`/results?correct=${correct}&total=${questions.length}&difficulty=${difficulty}&node=${encodeURIComponent(nodeSlug)}`);
+    navigate(`/results?correct=${correct}&total=${questions.length}&level=${difficulty}&domainSlug=${encodeURIComponent(nodeSlug)}`);
   };
 
   if (questions.length === 0) {
