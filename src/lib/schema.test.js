@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {
   LEVELS,
   QUIZ_TYPES,
+  TIERS,
   SYSTEM_USER_ID,
   isBuiltIn,
   normalizeSlug,
@@ -28,6 +29,7 @@ const mcqWire = {
   source: 'custom',
   isBuiltIn: false,
   userId: 'user_123',
+  requiredTier: 'trial',
   question: { en: 'Q?', ka: 'ქ?', ru: 'В?' },
   options: { en: ['a', 'b'], ka: ['ა', 'ბ'], ru: ['а', 'б'] },
   correctIndex: 0,
@@ -43,6 +45,7 @@ const fbWire = {
   source: 'builtin',
   isBuiltIn: true,
   userId: SYSTEM_USER_ID,
+  requiredTier: 'free',
   codeSnippet: 'const p = fetch(url);',
   instruction: { en: 'fill', ka: 'შეავსე', ru: 'заполни' },
   template: 'await {{0}};',
@@ -51,9 +54,10 @@ const fbWire = {
   explanation: { en: 'E2', ka: 'ა2', ru: 'Э2' },
 };
 
-test('LEVELS / QUIZ_TYPES / SYSTEM_USER_ID exposed', () => {
+test('LEVELS / QUIZ_TYPES / TIERS / SYSTEM_USER_ID exposed', () => {
   assert.deepEqual(LEVELS, ['beginner', 'intermediate', 'advanced']);
   assert.deepEqual(QUIZ_TYPES, ['mcq', 'fill-blank']);
+  assert.deepEqual(TIERS, ['free', 'trial', 'pro']);
   assert.equal(SYSTEM_USER_ID, '');
 });
 
@@ -79,6 +83,32 @@ test('fill-blank round-trip: canonical -> db -> canonical is idempotent', () => 
   const row = Object.fromEntries(db.columns.map((col, i) => [col, db.values[i]]));
   const back = normalizeFillBlankToWire(row);
   assert.deepEqual({ ...back, codeSnippet: row.codeSnippet || '' }, fbWire);
+});
+
+test('requiredTier round-trip: canonical -> db -> canonical is idempotent', () => {
+  // MCQ with requiredTier='trial'
+  const mcqDb = quizToDb(mcqWire);
+  const mcqRow = Object.fromEntries(mcqDb.columns.map((col, i) => [col, mcqDb.values[i]]));
+  const mcqBack = normalizeMcqToWire(mcqRow);
+  assert.equal(mcqBack.requiredTier, 'trial');
+
+  // Fill-blank with requiredTier='free'
+  const fbDb = quizToDb(fbWire);
+  const fbRow = Object.fromEntries(fbDb.columns.map((col, i) => [col, fbDb.values[i]]));
+  const fbBack = normalizeFillBlankToWire(fbRow);
+  assert.equal(fbBack.requiredTier, 'free');
+});
+
+test('requiredTier defaults to free when missing', () => {
+  const input = { id: 'x', type: 'mcq', domainSlug: 'javascript', level: 'beginner', categorySlug: 'variables', source: 'custom' };
+  const wire = normalizeMcqToWire(input);
+  assert.equal(wire.requiredTier, 'free');
+});
+
+test('requiredTier rejects invalid enum values', () => {
+  const input = { id: 'x', type: 'mcq', domainSlug: 'javascript', level: 'beginner', categorySlug: 'variables', source: 'custom', requiredTier: 'invalid' };
+  const wire = normalizeMcqToWire(input);
+  assert.equal(wire.requiredTier, 'free'); // falls back to default
 });
 
 test('legacy local input (nodeSlug/difficulty/category/user_id) -> canonical', () => {

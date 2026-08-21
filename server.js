@@ -329,8 +329,10 @@ async function initializeDB() {
   await ensureColumn('categories', 'user_id', "user_id TEXT DEFAULT ''");
   await ensureColumn('custom_questions', 'node_slug', "node_slug TEXT DEFAULT 'javascript'");
   await ensureColumn('custom_questions', 'source', "source TEXT DEFAULT 'custom'");
+  await ensureColumn('custom_questions', 'required_tier', "required_tier TEXT DEFAULT 'free'");
   await ensureColumn('fill_blank_questions', 'node_slug', "node_slug TEXT DEFAULT 'javascript'");
   await ensureColumn('fill_blank_questions', 'source', "source TEXT DEFAULT 'custom'");
+  await ensureColumn('fill_blank_questions', 'required_tier', "required_tier TEXT DEFAULT 'free'");
   await ensureColumn('quiz_history', 'node_slug', "node_slug TEXT DEFAULT 'javascript'");
   await ensureColumn('quiz_history', 'user_id', "user_id TEXT DEFAULT ''");
 

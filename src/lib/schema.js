@@ -15,6 +15,7 @@
 
 export const LEVELS = ['beginner', 'intermediate', 'advanced'];
 export const QUIZ_TYPES = ['mcq', 'fill-blank'];
+export const TIERS = ['free', 'trial', 'pro'];
 export const SYSTEM_USER_ID = '';
 
 // System/builtin content owner marker. Kept as '' (not null) to match the
@@ -84,6 +85,7 @@ export function normalizeQuizToWire(input, kind) {
     source,
     isBuiltIn: isBuiltIn(source),
     userId: String(pick(input, 'userId', 'user_id') ?? SYSTEM_USER_ID) || SYSTEM_USER_ID,
+    requiredTier: TIERS.includes(pick(input, 'requiredTier', 'required_tier')) ? pick(input, 'requiredTier', 'required_tier') : 'free',
   };
 
   if (type === 'mcq') {
@@ -154,7 +156,7 @@ export function quizToDb(quiz) {
   if (quiz?.type === 'mcq') {
     return {
       kind: 'mcq',
-      columns: ['id', 'category', 'question', 'options', 'correctIndex', 'explanation', 'difficulty', 'node_slug', 'source', 'user_id'],
+      columns: ['id', 'category', 'question', 'options', 'correctIndex', 'explanation', 'difficulty', 'node_slug', 'source', 'user_id', 'required_tier'],
       values: [
         quiz.id,
         quiz.categorySlug,
@@ -166,13 +168,14 @@ export function quizToDb(quiz) {
         quiz.domainSlug,
         quiz.source,
         quiz.userId,
+        quiz.requiredTier || 'free',
       ],
     };
   }
 
   return {
     kind: 'fill_blank',
-    columns: ['id', 'category', 'difficulty', 'codeSnippet', 'instruction', 'template', 'answers', 'wordBank', 'explanation', 'node_slug', 'source', 'user_id'],
+    columns: ['id', 'category', 'difficulty', 'codeSnippet', 'instruction', 'template', 'answers', 'wordBank', 'explanation', 'node_slug', 'source', 'user_id', 'required_tier'],
     values: [
       quiz.id,
       quiz.categorySlug || 'general',
@@ -186,6 +189,7 @@ export function quizToDb(quiz) {
       quiz.domainSlug,
       quiz.source,
       quiz.userId,
+      quiz.requiredTier || 'free',
     ],
   };
 }
