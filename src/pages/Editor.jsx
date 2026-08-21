@@ -10,6 +10,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { motion } from 'framer-motion';
 import { ensureQuizNodeDefaults, getActiveQuizNodeSlug, setActiveQuizNodeSlug, refreshDomainsFromApi } from '@/lib/quizNodes';
 import { getCategories } from '@/api/categories';
+import { getSubscription } from '@/api/subscriptions';
+import PaywallOverlay from '@/components/common/PaywallOverlay';
 
 export default function Editor() {
   const { t } = useLanguage();
@@ -19,6 +21,7 @@ export default function Editor() {
   const [nodes, setNodes] = useState([]);
   const [activeNodeSlug, setActiveNodeSlugState] = useState('javascript');
   const [categories, setCategories] = useState([]);
+  const [subscription, setSubscription] = useState(null);
 
   useEffect(() => {
     const initialized = ensureQuizNodeDefaults();
@@ -29,6 +32,8 @@ export default function Editor() {
       setNodes(refreshed);
       setActiveNodeSlugState(getActiveQuizNodeSlug());
     });
+    // Fetch subscription status for paywall (Phase 4C).
+    getSubscription().then(setSubscription);
   }, []);
 
   useEffect(() => {
@@ -139,13 +144,15 @@ export default function Editor() {
               </TabsList>
             </div>
 
-            <TabsContent value="json">
-              <JsonEditor onSave={refresh} nodeSlug={activeNodeSlug} />
-            </TabsContent>
+            <PaywallOverlay subscription={subscription}>
+              <TabsContent value="json">
+                <JsonEditor onSave={refresh} nodeSlug={activeNodeSlug} />
+              </TabsContent>
 
-            <TabsContent value="fillblank">
-              <FillBlankJsonEditor onSave={refresh} nodeSlug={activeNodeSlug} />
-            </TabsContent>
+              <TabsContent value="fillblank">
+                <FillBlankJsonEditor onSave={refresh} nodeSlug={activeNodeSlug} />
+              </TabsContent>
+            </PaywallOverlay>
           </Tabs>
         </div>
 

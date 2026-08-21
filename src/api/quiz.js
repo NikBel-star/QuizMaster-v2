@@ -2,6 +2,7 @@ import { getActiveQuizNodeSlug, normalizeQuizNodeSlug } from '../lib/quizNodes.j
 import { validateMcqQuestion, validateFillBlankQuestion } from '../lib/questionValidation.js';
 import { normalizeQuizToWire } from '../lib/schema.js';
 import { request } from './client/httpClient.js';
+import { isAuthEnabled, isSignedIn } from './auth.js';
 
 const CUSTOM_QUESTIONS_STORAGE_KEY = 'quiz_custom_questions_v1';
 const CUSTOM_FILL_BLANK_STORAGE_KEY = 'quiz_custom_fill_blank_v1';
@@ -74,6 +75,21 @@ const matchesDifficulty = (q, difficulty) => difficulty === 'all' || (q.level ??
 
 export async function getCustomQuestions(nodeSlug = getActiveQuizNodeSlug()) {
   const resolvedNode = resolveNodeSlug(nodeSlug);
+
+  // Auth-aware: when signed in, the server is source of truth (Phase 4C).
+  // Server returns only the user's own rows after Unit 4A scoping.
+  // localStorage fallback only on network failure (offline-fallback).
+  if (isAuthEnabled() && isSignedIn()) {
+    try {
+      const remote = await request(`/api/questions?nodeSlug=${encodeURIComponent(resolvedNode)}&source=custom`);
+      return remote.filter((item) => matchesNode(item, resolvedNode));
+    } catch {
+      // Server unreachable — fall back to local cache (offline-fallback)
+      return readLocalCustomQuestions().filter((item) => matchesNode(item, resolvedNode));
+    }
+  }
+
+  // Anonymous / local-first mode: merge localStorage + remote (existing behavior).
   const local = readLocalCustomQuestions().filter((item) => matchesNode(item, resolvedNode));
   try {
     const remote = await request(`/api/questions?nodeSlug=${encodeURIComponent(resolvedNode)}&source=custom`);
@@ -132,6 +148,18 @@ export async function deleteCustomQuestion(id) {
 
 export async function getCustomFillBlankQuestions(nodeSlug = getActiveQuizNodeSlug()) {
   const resolvedNode = resolveNodeSlug(nodeSlug);
+
+  // Auth-aware: when signed in, the server is source of truth (Phase 4C).
+  if (isAuthEnabled() && isSignedIn()) {
+    try {
+      const remote = await request(`/api/fill-blank-questions?nodeSlug=${encodeURIComponent(resolvedNode)}&source=custom`);
+      return remote.filter((item) => matchesNode(item, resolvedNode));
+    } catch {
+      return readLocalCustomFillBlankQuestions().filter((item) => matchesNode(item, resolvedNode));
+    }
+  }
+
+  // Anonymous / local-first mode: merge localStorage + remote (existing behavior).
   const local = readLocalCustomFillBlankQuestions().filter((item) => matchesNode(item, resolvedNode));
   try {
     const remote = await request(`/api/fill-blank-questions?nodeSlug=${encodeURIComponent(resolvedNode)}&source=custom`);
