@@ -19,6 +19,8 @@ import {
   domainToDb,
   normalizeSlug,
   buildQuizBankDocument,
+  historyToWire,
+  historyToDb,
 } from './src/lib/schema.js';
 import compression from 'compression';
 import { clerkMiddleware, requireAuth, getAuth } from '@clerk/express';
@@ -750,7 +752,7 @@ app.get('/api/history', requireAuthOrReject, async (req, res) => {
   try {
     const { userId } = getAuth(req) ?? {};
     const history = await db.all('SELECT * FROM quiz_history WHERE user_id = ? ORDER BY date DESC LIMIT 50', [userId]);
-    res.json(history);
+    res.json(history.map(historyToWire));
   } catch (error) {
     res.status(500).json({ error: error.message });
   }
@@ -760,6 +762,7 @@ app.post('/api/history', requireAuthOrReject, async (req, res) => {
   try {
     const h = req.body;
     const { userId } = getAuth(req) ?? {};
+    const dbFields = historyToDb({ ...h, nodeSlug: h.nodeSlug || h.node_slug });
     await db.run(
       `INSERT INTO quiz_history (id, score, correct, total, date, difficulty, category, node_slug, user_id)
        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
@@ -769,9 +772,9 @@ app.post('/api/history', requireAuthOrReject, async (req, res) => {
         h.correct,
         h.total,
         h.date || new Date().toISOString(),
-        h.difficulty,
-        h.category,
-        normalizeNodeSlug(h.nodeSlug || h.node_slug),
+        dbFields.difficulty,
+        dbFields.category,
+        dbFields.node_slug,
         userId
       ]
     );

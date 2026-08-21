@@ -238,6 +238,29 @@ export function domainToDb(domain) {
   };
 }
 
+// ── History ────────────────────────────────────────────────────────────────
+
+export function historyToWire(row) {
+  return {
+    id: String(row.id ?? ''),
+    score: Number(row.score ?? 0),
+    correct: Number(row.correct ?? 0),
+    total: Number(row.total ?? 0),
+    date: String(row.date ?? ''),
+    level: pick(row, 'level', 'difficulty') || 'beginner',
+    categorySlug: normalizeSlug(pick(row, 'categorySlug', 'category'), 'general'),
+    domainSlug: normalizeSlug(pick(row, 'domainSlug', 'nodeSlug', 'node_slug'), 'javascript'),
+  };
+}
+
+export function historyToDb(result) {
+  return {
+    difficulty: pick(result, 'level', 'difficulty') || 'beginner',
+    category: pick(result, 'categorySlug', 'category') || 'general',
+    node_slug: normalizeSlug(pick(result, 'domainSlug', 'nodeSlug', 'node_slug'), 'javascript'),
+  };
+}
+
 // ── Hierarchical document ──────────────────────────────────────────────────
 // Locked shape (phase-04.5 §"Hierarchical document"):
 //   { domain, categories[], levels: { level: { categories: { slug: { category, quizzes[] } } } } }

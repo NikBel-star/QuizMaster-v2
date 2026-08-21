@@ -76,7 +76,7 @@ export default function FillBlankQuiz() {
       if (q.answers.every((ans, bi) => filled[bi] === ans)) correct++;
     });
       const result = {
-        difficulty,
+        level: difficulty,
         total: questions.length,
         correct,
         score: Math.round((correct / questions.length) * 100),

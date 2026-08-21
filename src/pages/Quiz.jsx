@@ -91,8 +91,8 @@ export default function Quiz() {
       }
     });
       const result = {
-        difficulty,
-        category,
+        level: difficulty,
+        categorySlug: category,
         total: questions.length,
         correct,
         score: Math.round((correct / questions.length) * 100),
