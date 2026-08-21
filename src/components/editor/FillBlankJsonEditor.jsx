@@ -124,7 +124,8 @@ export default function FillBlankJsonEditor({ onSave, nodeSlug }) {
     }
     try {
       canonical = parsed.map((q) => parseQuizFromWire({ ...q, type: 'fill-blank' }));
-      validateFillBlankQuestionBatch(canonical);
+      const allowedSlugs = categories.map((c) => c.slug);
+      validateFillBlankQuestionBatch(canonical, allowedSlugs);
       validateQuizHierarchy(canonical, await getQuizBankDocument(nodeSlug));
     } catch (validationError) {
       setError(validationError.message);

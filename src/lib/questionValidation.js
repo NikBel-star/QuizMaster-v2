@@ -209,13 +209,13 @@ export function validateMcqQuestionBatch(questions, allowedCategorySlugs = null)
   return questions;
 }
 
-export function validateFillBlankQuestion(question, index = 0) {
+export function validateFillBlankQuestion(question, index = 0, allowedCategories = null) {
   const path = `Question ${index + 1}`;
   if (!isPlainObject(question)) {
     throw buildError(`${path} must be an object.`);
   }
 
-  validateCategoryAndDifficulty(question, path);
+  validateCategoryAndDifficulty(question, path, allowedCategories);
   validateLocalizedText(question.instruction, `${path}.instruction`);
   validateTemplate(question.template, Array.isArray(question.answers) ? question.answers.length : 0);
   validateAnswerArray(question.answers, `${path}.answers`);
@@ -224,16 +224,17 @@ export function validateFillBlankQuestion(question, index = 0) {
   return question;
 }
 
-export function validateFillBlankQuestionBatch(questions) {
+export function validateFillBlankQuestionBatch(questions, allowedCategorySlugs = null) {
   if (!Array.isArray(questions)) {
     throw buildError('JSON must be an array of questions.');
   }
   if (questions.length === 0) {
     throw buildError('JSON must include at least one question.');
   }
+  const allowedSet = allowedCategorySlugs ? new Set(allowedCategorySlugs) : null;
   const firstLevel = questions[0]?.level ?? questions[0]?.difficulty;
   questions.forEach((question, index) => {
-    validateFillBlankQuestion(question, index);
+    validateFillBlankQuestion(question, index, allowedSet);
     const level = question.level ?? question.difficulty;
     if (level !== firstLevel) {
       throw buildError(`All questions in the batch must have the same difficulty level. Found both "${firstLevel}" and "${level}".`);
