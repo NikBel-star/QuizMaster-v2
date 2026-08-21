@@ -119,20 +119,32 @@ async function hasAccess(userId) {
 }
 
 // Mutations only (callers are POST/DELETE custom-content routes). Returns
-// userId on success, null after sending 401/403. Express 5 forwards route
-// return values as errors, so failure paths MUST return null (never `res`).
+// { userId, role } on success, null after sending 401/403. Express 5 forwards
+// route return values as errors, so failure paths MUST return null (never `res`).
 async function requireAccessOr403(req, res) {
   const userId = getAuthUserId(req);
   if (!userId) {
     res.status(401).json({ error: 'Authentication required' });
     return null;
   }
+  const role = getRole(userId);
+  if (role === 'admin') return { userId, role }; // admin bypasses subscription check
   await provisionTrialIfNeeded(userId);
   if (!(await hasAccess(userId))) {
     res.status(403).json({ error: 'Pro subscription required', requiredPlan: 'pro' });
     return null;
   }
-  return userId;
+  return { userId, role };
+}
+
+// Check if a user can access a specific quiz based on its requiredTier.
+// Used in GET routes to filter visible content.
+async function hasAccessFor(userId, quiz) {
+  const role = getRole(userId);
+  if (role === 'admin') return true;
+  if (quiz?.requiredTier === 'free') return true;
+  if (!userId) return false; // guest
+  return hasAccess(userId); // trial or pro
 }
 
 let db;
@@ -374,8 +386,9 @@ app.get('/api/domains', async (req, res) => {
 
 app.post('/api/domains', requireAuthOrReject, async (req, res) => {
   try {
-    const userId = await requireAccessOr403(req, res);
-    if (!userId) return;
+    const auth = await requireAccessOr403(req, res);
+    if (!auth) return;
+    const { userId, role } = auth;
     const body = req.body || {};
     const slug = normalizeSlug(body.slug);
     if (!slug) {
@@ -384,12 +397,12 @@ app.post('/api/domains', requireAuthOrReject, async (req, res) => {
     const label = String(body.label || '').trim() || normalizeCategoryLabel(body.slug, slug);
     // Builtin content is immutable + public; never let a user's INSERT
     // REPLACE clobber a builtin row. Cross-user REPLACE is also rejected
-    // (ownership guard, mirrors categories POST).
+    // (ownership guard, mirrors categories POST) — unless admin.
     const existingDomain = await db.get('SELECT source, user_id FROM domains WHERE slug = ?', [slug]);
-    if (existingDomain?.source === 'builtin') {
+    if (existingDomain?.source === 'builtin' && role !== 'admin') {
       return res.status(409).json({ error: 'Cannot overwrite a built-in domain' });
     }
-    if (existingDomain?.user_id && existingDomain.user_id !== userId) {
+    if (existingDomain?.user_id && existingDomain.user_id !== userId && role !== 'admin') {
       return res.status(409).json({ error: 'Domain belongs to another user' });
     }
     // User domains are never the default (is_default stays 0).
@@ -407,18 +420,23 @@ app.post('/api/domains', requireAuthOrReject, async (req, res) => {
 
 app.delete('/api/domains/:slug', requireAuthOrReject, async (req, res) => {
   try {
-    const userId = await requireAccessOr403(req, res);
-    if (!userId) return;
+    const auth = await requireAccessOr403(req, res);
+    if (!auth) return;
+    const { userId, role } = auth;
     const slug = normalizeSlug(req.params.slug);
-    // Builtin default cannot be deleted (mirrors category ownership rule).
+    // Builtin default cannot be deleted (mirrors category ownership rule) — unless admin.
     const existingDomain = await db.get('SELECT source, user_id FROM domains WHERE slug = ?', [slug]);
-    if (existingDomain?.source === 'builtin') {
+    if (existingDomain?.source === 'builtin' && role !== 'admin') {
       return res.status(409).json({ error: 'Cannot delete a built-in domain' });
     }
-    if (existingDomain?.user_id && existingDomain.user_id !== userId) {
+    if (existingDomain?.user_id && existingDomain.user_id !== userId && role !== 'admin') {
       return res.status(409).json({ error: 'Domain belongs to another user' });
     }
-    await db.run('DELETE FROM domains WHERE slug = ? AND user_id = ?', [slug, userId]);
+    if (role === 'admin') {
+      await db.run('DELETE FROM domains WHERE slug = ?', [slug]);
+    } else {
+      await db.run('DELETE FROM domains WHERE slug = ? AND user_id = ?', [slug, userId]);
+    }
     res.json({ success: true });
   } catch (error) {
     res.status(500).json({ error: error.message });
@@ -538,8 +556,9 @@ app.get('/api/categories', async (req, res) => {
 
 app.post('/api/categories', requireAuthOrReject, async (req, res) => {
   try {
-    const userId = await requireAccessOr403(req, res);
-    if (!userId) return;
+    const auth = await requireAccessOr403(req, res);
+    if (!auth) return;
+    const { userId, role } = auth;
     const body = req.body || {};
     const slug = normalizeCategorySlug(body.slug);
     const label = normalizeCategoryLabel(body.label, slug);
@@ -549,12 +568,12 @@ app.post('/api/categories', requireAuthOrReject, async (req, res) => {
 // Builtin content is immutable + public; never let a user's INSERT
     // REPLACE clobber a builtin row (would make it invisible to everyone).
     // Cross-user REPLACE is also rejected — a user must not overwrite rows
-    // owned by someone else (ownership guard).
+    // owned by someone else (ownership guard) — unless admin.
     const existingCategory = await db.get('SELECT source, user_id FROM categories WHERE node_slug = ? AND slug = ?', [nodeSlug, slug]);
-    if (existingCategory?.source === 'builtin') {
+    if (existingCategory?.source === 'builtin' && role !== 'admin') {
       return res.status(409).json({ error: 'Cannot overwrite a built-in category' });
     }
-    if (existingCategory?.user_id && existingCategory.user_id !== userId) {
+    if (existingCategory?.user_id && existingCategory.user_id !== userId && role !== 'admin') {
       return res.status(409).json({ error: 'Category belongs to another user' });
     }
 
@@ -573,11 +592,16 @@ app.post('/api/categories', requireAuthOrReject, async (req, res) => {
 
 app.delete('/api/categories/:slug', requireAuthOrReject, async (req, res) => {
   try {
-    const userId = await requireAccessOr403(req, res);
-    if (!userId) return;
+    const auth = await requireAccessOr403(req, res);
+    if (!auth) return;
+    const { userId, role } = auth;
     const slug = normalizeCategorySlug(req.params.slug);
     const nodeSlug = normalizeSlug(req.query.domainSlug || req.query.nodeSlug || req.query.node_slug);
-    await db.run('DELETE FROM categories WHERE slug = ? AND node_slug = ? AND user_id = ?', [slug, nodeSlug, userId]);
+    if (role === 'admin') {
+      await db.run('DELETE FROM categories WHERE slug = ? AND node_slug = ?', [slug, nodeSlug]);
+    } else {
+      await db.run('DELETE FROM categories WHERE slug = ? AND node_slug = ? AND user_id = ?', [slug, nodeSlug, userId]);
+    }
     res.json({ success: true });
   } catch (error) {
     res.status(500).json({ error: error.message });
@@ -632,8 +656,9 @@ app.get('/api/questions', async (req, res) => {
 
 app.post('/api/questions', requireAuthOrReject, async (req, res) => {
   try {
-    const userId = await requireAccessOr403(req, res);
-    if (!userId) return;
+    const auth = await requireAccessOr403(req, res);
+    if (!auth) return;
+    const { userId, role } = auth;
     const q = req.body;
     const nodeSlug = normalizeSlug(q.nodeSlug || q.node_slug);
     const source = q.source || 'custom';
@@ -641,15 +666,19 @@ app.post('/api/questions', requireAuthOrReject, async (req, res) => {
     // Builtin content is immutable + public; never let a user's INSERT
     // REPLACE clobber a builtin row (would make it invisible to everyone).
     // Cross-user REPLACE is also rejected — a user must not overwrite rows
-    // owned by someone else (id-collision / ownership guard).
+    // owned by someone else (id-collision / ownership guard) — unless admin.
     const existing = await db.get('SELECT source, user_id FROM custom_questions WHERE id = ?', [id]);
-    if (existing?.source === 'builtin') {
+    if (existing?.source === 'builtin' && role !== 'admin') {
       id = randomUUID();
-    } else if (existing?.user_id && existing.user_id !== userId) {
+    } else if (existing?.user_id && existing.user_id !== userId && role !== 'admin') {
       return res.status(409).json({ error: 'Question belongs to another user' });
     }
     const canon = parseQuizFromWire({ ...q, type: 'mcq' });
-    const dbShape = quizToDb({ ...canon, id, domainSlug: nodeSlug, source, userId });
+    // Admin can set requiredTier; app_user gets tier from subscription status
+    const requiredTier = role === 'admin'
+      ? (q.requiredTier || 'free')
+      : await getEffectiveTier(userId);
+    const dbShape = quizToDb({ ...canon, id, domainSlug: nodeSlug, source, userId, requiredTier });
     await db.run(
       `INSERT OR REPLACE INTO custom_questions (${dbShape.columns.join(', ')})
        VALUES (${dbShape.columns.map(() => '?').join(', ')})`,
@@ -663,9 +692,14 @@ app.post('/api/questions', requireAuthOrReject, async (req, res) => {
 
 app.delete('/api/questions/:id', requireAuthOrReject, async (req, res) => {
   try {
-    const userId = await requireAccessOr403(req, res);
-    if (!userId) return;
-    await db.run('DELETE FROM custom_questions WHERE id = ? AND user_id = ?', [req.params.id, userId]);
+    const auth = await requireAccessOr403(req, res);
+    if (!auth) return;
+    const { userId, role } = auth;
+    if (role === 'admin') {
+      await db.run('DELETE FROM custom_questions WHERE id = ?', [req.params.id]);
+    } else {
+      await db.run('DELETE FROM custom_questions WHERE id = ? AND user_id = ?', [req.params.id, userId]);
+    }
     res.json({ success: true });
   } catch (error) {
     res.status(500).json({ error: error.message });
@@ -721,24 +755,29 @@ app.get('/api/fill-blank-questions', async (req, res) => {
 
 app.post('/api/fill-blank-questions', requireAuthOrReject, async (req, res) => {
   try {
-    const userId = await requireAccessOr403(req, res);
-    if (!userId) return;
+    const auth = await requireAccessOr403(req, res);
+    if (!auth) return;
+    const { userId, role } = auth;
     const q = req.body;
     let id = resolveContentId(q.id);
     // Builtin content is immutable + public; never let a user's INSERT
     // REPLACE clobber a builtin row (would make it invisible to everyone).
     // Cross-user REPLACE is also rejected — a user must not overwrite rows
-    // owned by someone else (id-collision / ownership guard).
+    // owned by someone else (id-collision / ownership guard) — unless admin.
     const existing = await db.get('SELECT source, user_id FROM fill_blank_questions WHERE id = ?', [id]);
-    if (existing?.source === 'builtin') {
+    if (existing?.source === 'builtin' && role !== 'admin') {
       id = randomUUID();
-    } else if (existing?.user_id && existing.user_id !== userId) {
+    } else if (existing?.user_id && existing.user_id !== userId && role !== 'admin') {
       return res.status(409).json({ error: 'Question belongs to another user' });
     }
     const nodeSlug = normalizeSlug(q.nodeSlug || q.node_slug);
     const source = q.source || 'custom';
     const canon = parseQuizFromWire({ ...q, type: 'fill-blank' });
-    const dbShape = quizToDb({ ...canon, id, domainSlug: nodeSlug, source, userId });
+    // Admin can set requiredTier; app_user gets tier from subscription status
+    const requiredTier = role === 'admin'
+      ? (q.requiredTier || 'free')
+      : await getEffectiveTier(userId);
+    const dbShape = quizToDb({ ...canon, id, domainSlug: nodeSlug, source, userId, requiredTier });
     await db.run(
       `INSERT OR REPLACE INTO fill_blank_questions (${dbShape.columns.join(', ')})
        VALUES (${dbShape.values.map(() => '?').join(', ')})`,
@@ -752,9 +791,14 @@ app.post('/api/fill-blank-questions', requireAuthOrReject, async (req, res) => {
 
 app.delete('/api/fill-blank-questions/:id', requireAuthOrReject, async (req, res) => {
   try {
-    const userId = await requireAccessOr403(req, res);
-    if (!userId) return;
-    await db.run('DELETE FROM fill_blank_questions WHERE id = ? AND user_id = ?', [req.params.id, userId]);
+    const auth = await requireAccessOr403(req, res);
+    if (!auth) return;
+    const { userId, role } = auth;
+    if (role === 'admin') {
+      await db.run('DELETE FROM fill_blank_questions WHERE id = ?', [req.params.id]);
+    } else {
+      await db.run('DELETE FROM fill_blank_questions WHERE id = ? AND user_id = ?', [req.params.id, userId]);
+    }
     res.json({ success: true });
   } catch (error) {
     res.status(500).json({ error: error.message });
