@@ -5,21 +5,33 @@ import { Crosshair, Sparkles, History, PenTool } from 'lucide-react';
 import { getCategoryQuestionCounts, getQuestionPoolCount } from '@/lib/quizData';
 import { ensureQuizNodeDefaults, getActiveQuizNodeSlug, setActiveQuizNodeSlug, refreshDomainsFromApi } from '@/lib/quizNodes';
 import { getCategories } from '@/api/categories';
+import { isAuthEnabled, isSignedIn } from '@/api/auth';
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Slider } from '@/components/ui/slider';
 import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
 import { motion } from 'framer-motion';
+import { toast } from 'sonner';
+
+// Snap a number to the nearest multiple of 3 (minimum 3).
+const snapToMultipleOf3 = (n) => {
+  if (n < 3) return 3;
+  return Math.round(n / 3) * 3;
+};
+
+// Multiples of 3 up to 45 for the question count dropdown.
+const MULTIPLES_OF_3 = [3, 6, 9, 12, 15, 18, 21, 24, 27, 30, 33, 36, 39, 42, 45];
 
 export default function Home() {
   const { t } = useLanguage();
   const navigate = useNavigate();
   const [difficulty, setDifficulty] = useState('beginner');
   const [category, setCategory] = useState('all');
-  const [numQuestions, setNumQuestions] = useState(10);
+  const [numQuestions, setNumQuestions] = useState(9);
   const [timer, setTimer] = useState(30);
   const [allowExternal, setAllowExternal] = useState(false);
+  const [contentSource, setContentSource] = useState('hybrid');
   const [totalQuestions, setTotalQuestions] = useState(0);
   const [categoryCounts, setCategoryCounts] = useState(() =>
     Object.fromEntries([])
@@ -27,6 +39,8 @@ export default function Home() {
   const [categories, setCategories] = useState([]);
   const [nodes, setNodes] = useState([]);
   const [activeNodeSlug, setActiveNodeSlugState] = useState('javascript');
+
+  const authReady = isAuthEnabled() && isSignedIn();
 
   const totalByDifficulty = useMemo(
     () => Object.values(categoryCounts).reduce((sum, n) => sum + n, 0),
@@ -62,7 +76,7 @@ export default function Home() {
     let cancelled = false;
 
     const loadCounts = async () => {
-      const counts = await getCategoryQuestionCounts(difficulty, activeNodeSlug);
+      const counts = await getCategoryQuestionCounts(difficulty, activeNodeSlug, contentSource);
       if (!cancelled) {
         setCategoryCounts(counts);
       }
@@ -72,19 +86,19 @@ export default function Home() {
     return () => {
       cancelled = true;
     };
-  }, [difficulty, activeNodeSlug]);
+  }, [difficulty, activeNodeSlug, contentSource]);
 
   useEffect(() => {
     let cancelled = false;
 
     const loadTotal = async () => {
-      const total = await getQuestionPoolCount(difficulty, category, activeNodeSlug);
+      const total = await getQuestionPoolCount(difficulty, category, activeNodeSlug, contentSource);
       if (cancelled) return;
 
       setTotalQuestions(total);
       setNumQuestions((prev) => {
         if (total <= 0) return 0;
-        if (prev <= 0) return Math.min(5, total);
+        if (prev <= 0) return Math.min(9, total);
         return Math.min(prev, total);
       });
     };
@@ -93,12 +107,12 @@ export default function Home() {
     return () => {
       cancelled = true;
     };
-  }, [difficulty, category, activeNodeSlug]);
+  }, [difficulty, category, activeNodeSlug, contentSource]);
 
   const questionOptions = useMemo(() => {
     if (totalQuestions <= 0) return [0];
 
-    const baseOptions = [5, 10, 15, 20].filter((n) => n <= totalQuestions);
+    const baseOptions = MULTIPLES_OF_3.filter((n) => n <= totalQuestions);
     if (baseOptions.length === 0) return [totalQuestions];
     if (baseOptions[baseOptions.length - 1] !== totalQuestions) {
       return [...baseOptions, totalQuestions];
@@ -106,6 +120,15 @@ export default function Home() {
 
     return baseOptions;
   }, [totalQuestions]);
+
+  const handleNumQuestionsChange = (value) => {
+    const raw = Number(value);
+    const snapped = snapToMultipleOf3(raw);
+    if (snapped !== raw) {
+      toast.info(`Rounded to ${snapped} (multiple of 3)`);
+    }
+    setNumQuestions(snapped);
+  };
 
   const handleStart = () => {
     if (totalQuestions <= 0) return;
@@ -118,6 +141,7 @@ export default function Home() {
       timer,
       external: allowExternal,
       domainSlug: resolvedNode,
+      source: authReady ? contentSource : 'free',
     });
     navigate(`/quiz?${params.toString()}`);
   };
@@ -166,6 +190,23 @@ export default function Home() {
               </Select>
             </div>
 
+            {/* Content source selector — signed-in users only (Phase E5) */}
+            {authReady && (
+              <div className="space-y-2">
+                <Label className="text-sm font-medium">{t('contentSource')}</Label>
+                <Select value={contentSource} onValueChange={setContentSource}>
+                  <SelectTrigger className="bg-secondary border-border/60 h-11">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="hybrid">{t('hybridContent')}</SelectItem>
+                    <SelectItem value="free">{t('freeContent')}</SelectItem>
+                    <SelectItem value="own">{t('ownContent')}</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+            )}
+
             <div className="space-y-2">
               <Label className="text-sm font-medium">{t('difficulty')}</Label>
               <Select value={difficulty} onValueChange={setDifficulty}>
@@ -206,7 +247,7 @@ export default function Home() {
               <Label className="text-sm font-medium">{t('numQuestions')}</Label>
               <Select
                 value={String(numQuestions)}
-                onValueChange={(v) => setNumQuestions(Number(v))}
+                onValueChange={handleNumQuestionsChange}
                 disabled={totalQuestions <= 0}
               >
                 <SelectTrigger className="bg-secondary border-border/60 h-11">

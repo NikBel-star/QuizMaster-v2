@@ -70,6 +70,10 @@ const translations = {
     copy: "Copy",
     copied: "Copied!",
     signIn: "Sign In",
+    contentSource: "Content source",
+    freeContent: "Free content",
+    ownContent: "My content",
+    hybridContent: "Hybrid",
   },
   ka: {
     appName: "JS ქვიზ მასტერი",
@@ -140,6 +144,10 @@ const translations = {
     copy: "კოპირება",
     copied: "დაკოპირდა!",
     signIn: "შესვლა",
+    contentSource: "კონტენტის წყარო",
+    freeContent: "უფასო კონტენტი",
+    ownContent: "ჩემი კონტენტი",
+    hybridContent: "ჰიბრიდი",
   },
   ru: {
     appName: "JS Квиз Мастер",
@@ -210,6 +218,10 @@ const translations = {
     copy: "Копировать",
     copied: "Скопировано!",
     signIn: "Войти",
+    contentSource: "Источник контента",
+    freeContent: "Бесплатный контент",
+    ownContent: "Мой контент",
+    hybridContent: "Гибрид",
   },
 };
 

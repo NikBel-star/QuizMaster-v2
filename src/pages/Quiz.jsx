@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useLanguage } from '@/lib/i18n.jsx';
-import { getQuestions } from '@/lib/quizData';
+import { getQuestionsWithRatio } from '@/lib/quizData';
 import { saveQuizResult } from '@/api/history';
 import { getActiveQuizNodeSlug, setActiveQuizNodeSlug } from '@/lib/quizNodes';
 import QuestionCard from '@/components/quiz/QuestionCard';
@@ -20,6 +20,7 @@ export default function Quiz() {
   const category = urlParams.get('categorySlug') || urlParams.get('category') || 'all';
   const count = parseInt(urlParams.get('count')) || 10;
   const timerDuration = parseInt(urlParams.get('timer')) || 30;
+  const source = urlParams.get('source') || 'hybrid';
   const [nodeSlug] = useState(() => setActiveQuizNodeSlug(urlParams.get('domainSlug') || urlParams.get('node') || getActiveQuizNodeSlug()));
 
   const [questions, setQuestions] = useState([]);
@@ -29,14 +30,14 @@ export default function Quiz() {
   const [isAnswered, setIsAnswered] = useState(false);
 
   useEffect(() => {
-    getQuestions(difficulty, count, category, nodeSlug).then(qs => {
+    getQuestionsWithRatio(difficulty, count, category, nodeSlug, source).then(qs => {
       if (qs.length === 0) {
         navigate('/');
         return;
       }
       setQuestions(qs);
     });
-  }, [difficulty, count, category, navigate, nodeSlug]);
+  }, [difficulty, count, category, navigate, nodeSlug, source]);
 
   useEffect(() => {
     if (isAnswered || questions.length === 0) return;
