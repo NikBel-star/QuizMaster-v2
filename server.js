@@ -113,15 +113,31 @@ async function provisionTrialIfNeeded(userId) {
   return getSubscription(userId);
 }
 
+// Check if a subscription is in the dormant grace period after trial expiration.
+// Returns true if trial has expired but dormant period hasn't.
+function isInDormantPeriod(sub) {
+  if (!sub || sub.status !== 'trial' || !sub.trial_ends_at) return false;
+  const trialEnd = Date.parse(sub.trial_ends_at);
+  if (trialEnd > Date.now()) return false; // trial still active
+  const dormantEnd = trialEnd + DORMANT_MS;
+  return Date.now() < dormantEnd;
+}
+
 async function hasAccess(userId) {
   if (!userId) return false;
   const sub = await getSubscription(userId);
   if (!sub) return false;                           // not provisioned → no custom access
   if (sub.status === 'active' && sub.plan === 'pro') return true;
   if (sub.status === 'trial') {
-    return !sub.trial_ends_at || Date.parse(sub.trial_ends_at) > Date.now();
+    if (!sub.trial_ends_at || Date.parse(sub.trial_ends_at) > Date.now()) {
+      return true; // trial active
+    }
+    // Trial expired — check dormant grace period
+    if (isInDormantPeriod(sub)) {
+      return true; // dormant grace
+    }
   }
-  // past_due / canceled / inactive → no custom-content access
+  // past_due / canceled / inactive / dormant expired → no custom-content access
   return false;
 }
 
