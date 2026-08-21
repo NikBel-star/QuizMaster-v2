@@ -59,6 +59,13 @@ const TRIAL_DAYS = Number.isFinite(Number(process.env.TRIAL_DAYS)) && Number(pro
   : 14;
 const TRIAL_MS = TRIAL_DAYS * 24 * 60 * 60 * 1000;
 
+// Dormant grace period after trial expiration (Phase E3). Content remains
+// readable but mutations are blocked. Same duration as trial by default.
+const DORMANT_DAYS = Number.isFinite(Number(process.env.DORMANT_DAYS)) && Number(process.env.DORMANT_DAYS) > 0
+  ? Number(process.env.DORMANT_DAYS)
+  : 14;
+const DORMANT_MS = DORMANT_DAYS * 24 * 60 * 60 * 1000;
+
 // ── Role model (Phase E2) ──────────────────────────────────────────
 // Minimal admin allowlist via env var. Changing admin list requires server restart.
 const ADMIN_USER_IDS = new Set(

@@ -177,6 +177,23 @@ Admin capabilities:
 
 `ADMIN_USER_IDS` env var: comma-separated Clerk userIds. Changing requires server restart. See `.env.example`.
 
+### Dormant period (Phase E3)
+
+After trial expiration, users enter a **dormant grace period** (`DORMANT_DAYS`, default 14):
+- **Read access**: custom content remains visible (via `hasAccess()` → `hasAccessFor()`)
+- **Write access**: mutations blocked (via `requireAccessOr403()` stricter check)
+- **Content preservation**: content is NEVER deleted, only locked
+- **Pro activation**: if user activates Pro during dormant, old trial-content stays accessible
+
+State transitions:
+```
+Trial active (14d) → Dormant (14d) → Locked (no pro)
+                     ↓ Pro activated
+                  Pro active (content restored)
+```
+
+`DORMANT_DAYS` env var: grace period in days. Changing requires server restart. See `.env.example`.
+
 ## 5. Agent Conventions
 
 No repo-local custom agents are defined yet (no `.opencode/` present).
