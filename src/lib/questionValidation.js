@@ -1,5 +1,7 @@
+import { LEVELS, normalizeSlug } from './schema.js';
+
 const SUPPORTED_LANGS = ['en', 'ka', 'ru'];
-const ALLOWED_DIFFICULTIES = new Set(['beginner', 'intermediate', 'advanced']);
+const ALLOWED_DIFFICULTIES = new Set(LEVELS);
 
 const isPlainObject = (value) =>
   value !== null && typeof value === 'object' && !Array.isArray(value);
@@ -101,20 +103,71 @@ const validateTemplate = (template, answersLength) => {
   }
 }
 
+// Ancestor validation uses the canonical keys (level, categorySlug) but keeps
+// accepting the legacy `difficulty`/`category` keys as tolerant input — the
+// schema normalizes before anything is persisted (Phase 6.1).
 const validateCategoryAndDifficulty = (question, path, allowedCategories = null) => {
-  if (!isNonEmptyString(question.category)) {
-    throw buildError(`${path}.category must be a non-empty string.`);
+  const categorySlug = question.categorySlug ?? question.category;
+  if (!isNonEmptyString(categorySlug)) {
+    throw buildError(`${path}.categorySlug must be a non-empty string.`);
   }
-  if (allowedCategories !== null && allowedCategories.size > 0 && !allowedCategories.has(question.category)) {
+  if (allowedCategories !== null && allowedCategories.size > 0 && !allowedCategories.has(categorySlug)) {
     const list = [...allowedCategories].join(', ');
     throw buildError(
-      `${path}.category "${question.category}" is not a valid category for this node. Allowed: ${list}`
+      `${path}.categorySlug "${categorySlug}" is not a valid category for this node. Allowed: ${list}`
     );
   }
-  if (!isNonEmptyString(question.difficulty) || !ALLOWED_DIFFICULTIES.has(question.difficulty)) {
-    throw buildError(`${path}.difficulty must be one of: beginner, intermediate, advanced.`);
+
+  const level = question.level ?? question.difficulty;
+  if (!isNonEmptyString(level) || !ALLOWED_DIFFICULTIES.has(level)) {
+    throw buildError(`${path}.level must be one of: ${LEVELS.join(', ')}.`);
   }
 };
+
+// Asserts each quiz can be placed in the hierarchy it claims: domainSlug must
+// match the document domain and categorySlug must exist in the document's
+// category catalog (Phase 6.1). Tolerates legacy `nodeSlug`/`category` keys by
+// normalizing them before comparison. Throws on the first offending item.
+export function validateQuizHierarchy(quizzes, hierarchyDoc) {
+  if (!Array.isArray(quizzes)) {
+    throw buildError('Quizzes must be an array.');
+  }
+
+  // Local-first: with no server reachable (anonymous/offline) there is no market
+  // doc to assert against — field-level validation still applies.
+  if (!hierarchyDoc || typeof hierarchyDoc !== 'object' || !Array.isArray(hierarchyDoc.categories)) {
+    return quizzes;
+  }
+
+  const docDomainSlug = normalizeSlug(hierarchyDoc?.domain?.slug);
+  const allowedCategorySlugs = new Set(
+    (hierarchyDoc?.categories ?? []).map((category) => category.slug)
+  );
+
+  quizzes.forEach((quiz, index) => {
+    const path = `Question ${index + 1}`;
+    if (!isPlainObject(quiz)) {
+      throw buildError(`${path} must be an object.`);
+    }
+
+    const quizDomainSlug = normalizeSlug(quiz.domainSlug ?? quiz.nodeSlug ?? quiz.node_slug);
+    if (quizDomainSlug && docDomainSlug && quizDomainSlug !== docDomainSlug) {
+      throw buildError(
+        `${path}.domainSlug "${quizDomainSlug}" does not match the document domain "${docDomainSlug}".`
+      );
+    }
+
+    const quizCategorySlug = quiz.categorySlug ?? quiz.category;
+    if (isNonEmptyString(quizCategorySlug) && allowedCategorySlugs.size > 0 && !allowedCategorySlugs.has(quizCategorySlug)) {
+      const list = [...allowedCategorySlugs].join(', ');
+      throw buildError(
+        `${path}.categorySlug "${quizCategorySlug}" is not a valid category for domain "${docDomainSlug}". Allowed: ${list}`
+      );
+    }
+  });
+
+  return quizzes;
+}
 
 export function validateMcqQuestion(question, index = 0, allowedCategories = null) {
   const path = `Question ${index + 1}`;
@@ -145,11 +198,12 @@ export function validateMcqQuestionBatch(questions, allowedCategorySlugs = null)
     throw buildError('JSON must include at least one question.');
   }
   const allowedSet = allowedCategorySlugs ? new Set(allowedCategorySlugs) : null;
-  const firstDifficulty = questions[0]?.difficulty;
+  const firstLevel = questions[0]?.level ?? questions[0]?.difficulty;
   questions.forEach((question, index) => {
     validateMcqQuestion(question, index, allowedSet);
-    if (question.difficulty !== firstDifficulty) {
-      throw buildError(`All questions in the batch must have the same difficulty level. Found both "${firstDifficulty}" and "${question.difficulty}".`);
+    const level = question.level ?? question.difficulty;
+    if (level !== firstLevel) {
+      throw buildError(`All questions in the batch must have the same difficulty level. Found both "${firstLevel}" and "${level}".`);
     }
   });
   return questions;
@@ -177,11 +231,12 @@ export function validateFillBlankQuestionBatch(questions) {
   if (questions.length === 0) {
     throw buildError('JSON must include at least one question.');
   }
-  const firstDifficulty = questions[0]?.difficulty;
+  const firstLevel = questions[0]?.level ?? questions[0]?.difficulty;
   questions.forEach((question, index) => {
     validateFillBlankQuestion(question, index);
-    if (question.difficulty !== firstDifficulty) {
-      throw buildError(`All questions in the batch must have the same difficulty level. Found both "${firstDifficulty}" and "${question.difficulty}".`);
+    const level = question.level ?? question.difficulty;
+    if (level !== firstLevel) {
+      throw buildError(`All questions in the batch must have the same difficulty level. Found both "${firstLevel}" and "${level}".`);
     }
   });
   return questions;

@@ -30,10 +30,10 @@ export default function QuestionsList({ questions, onUpdate }) {
 
   if (questions.length === 0) return null;
 
-  // Group by difficulty
+  // Group by level (canonical; legacy `difficulty` tolerated)
   const grouped = {};
   questions.forEach((q) => {
-    const diff = q.difficulty || 'beginner';
+    const diff = (q.level ?? q.difficulty) || 'beginner';
     if (!grouped[diff]) grouped[diff] = [];
     grouped[diff].push(q);
   });

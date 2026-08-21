@@ -145,7 +145,7 @@ export default function Home() {
 
           <div className="space-y-6">
             <div className="space-y-2">
-              <Label className="text-sm font-medium">Node slug</Label>
+              <Label className="text-sm font-medium">Domain</Label>
               <Select
                 value={activeNodeSlug}
                 onValueChange={(value) => {
@@ -154,7 +154,7 @@ export default function Home() {
                 }}
               >
                 <SelectTrigger className="bg-secondary border-border/60 h-11">
-                  <SelectValue placeholder="Select node" />
+                  <SelectValue placeholder="Select domain" />
                 </SelectTrigger>
                 <SelectContent>
                   {nodes.map((node) => (

@@ -14,7 +14,9 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { getCategories } from '@/api/categories';
-import { validateMcqQuestionBatch } from '@/lib/questionValidation';
+import { getQuizBankDocument } from '@/api/quiz';
+import { validateMcqQuestionBatch, validateQuizHierarchy } from '@/lib/questionValidation';
+import { parseQuizFromWire } from '@/lib/schema';
 
 export default function JsonEditor({ onSave, nodeSlug }) {
   const { t } = useLanguage();
@@ -57,12 +59,13 @@ export default function JsonEditor({ onSave, nodeSlug }) {
     };
   }, [selectedDifficulty, nodeSlug]);
 
-  const getDynamicExample = () => {
+const getDynamicExample = () => {
     return `[
   {
-    "nodeSlug": "${nodeSlug || 'javascript'}",
-    "difficulty": "${selectedDifficulty}",
-    "category": "${selectedCategory}",
+    "type": "mcq",
+    "domainSlug": "${nodeSlug || 'javascript'}",
+    "level": "${selectedDifficulty}",
+    "categorySlug": "${selectedCategory}",
     "question": {
       "en": "Your question here...",
       "ka": "თქვენი შეკითხვა ქართულად...",
@@ -71,7 +74,7 @@ export default function JsonEditor({ onSave, nodeSlug }) {
     "options": {
       "en": ["Option 1", "Option 2", "Option 3", "Option 4"],
       "ka": ["ვარიანტი 1", "ვარიანტი 2", "ვარიანტი 3", "ვარიანტი 4"],
-      "ru": ["Вариант 1", "Вариант 2", "Вариант 3", "Ваრიант 4"]
+      "ru": ["Вариант 1", "Вариант 2", "Вариант 3", "Вариaнт 4"]
     },
     "correctIndex": 0,
     "explanation": {
@@ -97,11 +100,19 @@ export default function JsonEditor({ onSave, nodeSlug }) {
     }
     try {
       const parsed = JSON.parse(jsonText);
+      if (!Array.isArray(parsed)) {
+        toast.error(t('pasteJsonError') || 'Expected an array of questions');
+        return;
+      }
       const allowedSlugs = categories.map((c) => c.slug);
-      validateMcqQuestionBatch(parsed, allowedSlugs);
+      const canonical = parsed.map((q) => parseQuizFromWire({ ...q, type: 'mcq' }));
+      // Field-level checks (localized text, options, batch uniformity).
+      validateMcqQuestionBatch(canonical, allowedSlugs);
+      // Hierarchy check against the current domain's quiz-bank document.
+      validateQuizHierarchy(canonical, await getQuizBankDocument(nodeSlug));
 
       try {
-        await saveCustomQuestionsFromJSON(parsed, nodeSlug);
+        await saveCustomQuestionsFromJSON(canonical, nodeSlug);
         setCategoryCounts(await getCategoryQuestionCounts(selectedDifficulty, nodeSlug));
         setJsonText('');
         onSave?.();
@@ -161,7 +172,7 @@ export default function JsonEditor({ onSave, nodeSlug }) {
 
         <div className="bg-[#1e1e2e] border border-border/40 rounded-2xl p-6 overflow-hidden">
           <p className="mb-3 text-xs text-amber-300/80">
-            Keep the structure stable: <code className="font-mono text-amber-200">question</code>, <code className="font-mono text-amber-200">options</code>, <code className="font-mono text-amber-200">correctIndex</code>, and <code className="font-mono text-amber-200">explanation</code> are validated before save. <code className="font-mono text-amber-200">nodeSlug</code> is assigned automatically.
+            Keep the structure stable: <code className="font-mono text-amber-200">question</code>, <code className="font-mono text-amber-200">options</code>, <code className="font-mono text-amber-200">correctIndex</code>, and <code className="font-mono text-amber-200">explanation</code> are validated before save. <code className="font-mono text-amber-200">domainSlug</code>, <code className="font-mono text-amber-200">level</code>, and <code className="font-mono text-amber-200">categorySlug</code> are the canonical ancestors and must match the current node.
           </p>
           <pre className="text-[13px] text-blue-300/90 whitespace-pre font-mono leading-relaxed overflow-x-auto max-h-[400px] scrollbar-thin scrollbar-thumb-white/10">
             {getDynamicExample()}

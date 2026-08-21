@@ -55,8 +55,8 @@ export default function Editor() {
     setQuestions([
       ...builtInMcq,
       ...builtInFb,
-      ...mcq.map(q => ({ ...q, type: 'mcq' })),
-      ...fb.map(q => ({ ...q, type: 'fill-blank' }))
+      ...mcq,
+      ...fb
     ]);
   }, [activeNodeSlug]);
 
@@ -65,8 +65,8 @@ export default function Editor() {
   }, [refresh]);
 
   const filtered = questions.filter((q) => {
-    const byDifficulty = filterDifficulty === 'all' || q.difficulty === filterDifficulty;
-    const byCategory = filterCategory === 'all' || q.category === filterCategory;
+    const byDifficulty = filterDifficulty === 'all' || (q.level ?? q.difficulty) === filterDifficulty;
+    const byCategory = filterCategory === 'all' || (q.categorySlug ?? q.category) === filterCategory;
     return byDifficulty && byCategory;
   });
 
@@ -74,11 +74,12 @@ export default function Editor() {
     const counts = Object.fromEntries(categories.map((c) => [c.slug, 0]));
     const pool = filterDifficulty === 'all'
       ? questions
-      : questions.filter((q) => q.difficulty === filterDifficulty);
+      : questions.filter((q) => (q.level ?? q.difficulty) === filterDifficulty);
 
     pool.forEach((q) => {
-      if (!q.category) return;
-      counts[q.category] = (counts[q.category] || 0) + 1;
+      const slug = q.categorySlug ?? q.category;
+      if (!slug) return;
+      counts[slug] = (counts[slug] || 0) + 1;
     });
 
     return counts;
@@ -99,7 +100,7 @@ export default function Editor() {
           <h1 className="text-2xl font-bold mb-6">{t('quizEditor')}</h1>
 
           <div className="mb-6 space-y-2 max-w-sm">
-            <label className="text-sm font-medium text-muted-foreground">Node slug</label>
+            <label className="text-sm font-medium text-muted-foreground">Domain</label>
             <Select
               value={activeNodeSlug}
               onValueChange={(value) => {

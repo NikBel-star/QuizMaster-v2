@@ -1,6 +1,6 @@
 ---
 type: execution
-status: active
+status: completed
 date: 2026-08-20
 validated_by: plan-docs
 depends_on: [phase-04-stripe-billing-plan]
@@ -8,6 +8,10 @@ tags: [json, schema, normalization, data-model, hierarchy, domain, ownership, lo
 ---
 
 # Phase 4.5 — Canonical Quiz JSON + Hierarchy + Ownership Consistency
+
+> **COMPLETED (2026-08-20):** all six units implemented, verified, and committed
+> (units 1–5 in `803232f…855bc0a`, unit 6 last). The canonical contract below is
+> now the repo convention (see AGENTS.md §4 "Canonical quiz JSON contract").
 
 Goal: make quiz JSON **structurally identical whether served by the backend
 ("market") or stored/handled locally (localStorage, anonymous mode)** — forever.
@@ -517,7 +521,7 @@ manual: paste the canonical example into both JSON tabs → save succeeds; a qui
 with an `domainSlug`/`level`/`categorySlug` unknown to the current node → error
 message; anonymous editor save still stores locally (no hard error).
 
-- [ ] 6.1 `src/lib/questionValidation.js`:
+- [x] 6.1 `src/lib/questionValidation.js`:
   - Update `validateMcqQuestion`/`validateFillBlankQuestion` field checks to the
     canonical ancestors: `level ∈ LEVELS` (import from `./schema.js`), non-empty
     `categorySlug`; keep all localized-text/template/answer/batch-uniformity logic
@@ -526,37 +530,55 @@ message; anonymous editor save still stores locally (no hard error).
     quiz asserts `doc.domain.slug === quiz.domainSlug` and
     `quiz.categorySlug ∈ doc.categories.map(c=>c.slug)`; throws `Error` with the
     first offending item (keyed to the schema).
-- [ ] 6.2 `src/components/editor/JsonEditor.jsx`: `getDynamicExample` (`61-83`)
+- [x] 6.2 `src/components/editor/JsonEditor.jsx`: `getDynamicExample` (`61-83`)
         emits canonical JSON (`domainSlug`, `level`, `categorySlug`, no `nodeSlug`).
         `handleSave` (`93-115`): `parseQuizFromWire` each item (or
         `normalizeQuizToWire` for tolerant import), then
         `validateQuizHierarchy(parsed, await getQuizBankDocument(nodeSlug))`;
         `saveCustomQuestionsFromJSON` keeps working on canonical objects. Update
         the helper text at `163-165`.
-- [ ] 6.3 `src/components/editor/FillBlankJsonEditor.jsx`: same for
+- [x] 6.3 `src/components/editor/FillBlankJsonEditor.jsx`: same for
         `getDynamicExample` (`50-82`) and `handleSave` (`107-135`);
         placeholder text at `226` and field legend (`205-217`) updated to
         `level`/`categorySlug`.
-- [ ] 6.4 `src/pages/Editor.jsx`: filters `q.difficulty`→`q.level`,
+- [x] 6.4 `src/pages/Editor.jsx`: filters `q.difficulty`→`q.level`,
         `q.category`→`q.categorySlug` (`63-64, 72`); drop the `type` sprinkles at
         `53-54`.
-- [ ] 6.5 `src/pages/Home.jsx`, `src/pages/Quiz.jsx`, `src/pages/Results.jsx`,
+- [x] 6.5 `src/pages/Home.jsx`, `src/pages/Quiz.jsx`, `src/pages/Results.jsx`,
         `src/pages/FillBlankQuiz.jsx`: keep URL params (`difficulty`,`category`,
         `node`) but route orchestrator calls with the canonical filters
         (Home `60, 76`; Quiz `19-39`; Results `14`); `getQuestions`/count helpers
         receive `level` values; structural fields unchanged. History page
         (`src/pages/History.jsx`) untouched (server history document keeps
         `difficulty`/`node_slug` shape; not in the quiz contract).
-- [ ] 6.6 `src/lib/quizData.js` public helpers: rename params to canonical where
+- [x] 6.6 `src/lib/quizData.js` public helpers: rename params to canonical where
         cheap (`getQuestions(level, count, categorySlug, domainSlug)`); keep
         aliases so `src/pages/*` compile, mark old param names `@deprecated` in
         JSDoc comments.
-- [ ] 6.7 `AGENTS.md` sync (§0/§4): document (a) the canonical quiz contract
+- [x] 6.7 `AGENTS.md` sync (§0/§4): document (a) the canonical quiz contract
         (this file is the reference), (b) `src/lib/schema.js` as the single
         authority + "never hand-roll `type`/`isBuiltIn`/ancestors",
         (c) `node` concept renamed `domain` on the wire, DB columns unchanged,
         (d) new endpoints `/api/domains`, `/api/quiz-bank/:domainSlug`,
         (e) `pnpm test` + `pnpm verify:shape`.
+
+**Unit 6 complete (2026-08-20):** Editor JSON tabs now import/export canonical
+forms only (`domainSlug`/`level`/`categorySlug`, no `nodeSlug`) and validate pasted
+batches via `parseQuizFromWire` + `validateQuizHierarchy` against the live
+`/api/quiz-bank/:domainSlug` document (new client `getQuizBankDocument` in
+`src/api/quiz.js`; null-safe offline so anonymous local-first saves keep
+working). `questionValidation.js` validates canonical ancestors (`level ∈ LEVELS`
+imported from schema.js, non-empty `categorySlug` with legacy `difficulty`/
+`category` tolerance); `Editor.jsx` filters/counts on `level`/`categorySlug` (no
+`type` sprinkles found — Phase 5 already removed them); `QuestionsList.jsx`
+groups on `level`; page URLs keep `difficulty`/`category`/`node` params while
+helpers take canonical values; quizData/fillBlankData helpers renamed to
+`level`/`categorySlug`/`domainSlug` with `@deprecated` JSDoc aliases; AGENTS.md
+§0/§2/§4 document the canonical contract + `pnpm test`/`pnpm verify:shape`.
+`pnpm test` 12/12 pass; `pnpm lint` ✓; `pnpm build` ✓; `pnpm typecheck` ✓;
+`pnpm verify:shape` → parity OK (74 leaf quizzes, 10 categories); node sim
+proves canonical import passes + bad `domainSlug`/`categorySlug` rejected +
+legacy keys normalized + hierarchy skipped when doc null.
 
 **Rollback 6**: one commit. Revert restores prior editor/pages; schema module and
 server canonical output remain (both harmless to older clients).

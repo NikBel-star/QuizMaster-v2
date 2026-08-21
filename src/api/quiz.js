@@ -153,6 +153,20 @@ export async function getBuiltInFillBlankQuestions(nodeSlug = getActiveQuizNodeS
   }
 }
 
+// Fetch the canonical hierarchical market document for a domain. Used by the
+// editor import path to validate a pasted batch against the current node
+// (Phase 6.2/6.3 via validateQuizHierarchy). Returns null when the backend is
+// unreachable so local-first saves keep working (hierarchy check is skipped).
+export async function getQuizBankDocument(nodeSlug = getActiveQuizNodeSlug()) {
+  const resolvedNode = resolveNodeSlug(nodeSlug);
+  try {
+    return await request(`/api/quiz-bank/${encodeURIComponent(resolvedNode)}`);
+  } catch (e) {
+    console.error(e);
+    return null;
+  }
+}
+
 export async function saveCustomFillBlankQuestion(question, nodeSlug = getActiveQuizNodeSlug()) {
   const resolvedNode = resolveNodeSlug(nodeSlug);
   validateFillBlankQuestion(question);

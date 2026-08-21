@@ -7,7 +7,9 @@ import {
   getCustomFillBlankQuestions,
   deleteCustomFillBlankQuestion,
 } from '@/api/quiz';
-import { validateFillBlankQuestionBatch } from '@/lib/questionValidation';
+import { validateFillBlankQuestionBatch, validateQuizHierarchy } from '@/lib/questionValidation';
+import { parseQuizFromWire } from '@/lib/schema';
+import { getQuizBankDocument } from '@/api/quiz';
 import {
   Select,
   SelectContent,
@@ -51,9 +53,10 @@ export default function FillBlankJsonEditor({ onSave, nodeSlug }) {
     return JSON.stringify(
       [
         {
-          nodeSlug: nodeSlug || 'javascript',
-          difficulty: selectedDifficulty,
-          category: selectedCategory,
+          type: 'fill-blank',
+          domainSlug: nodeSlug || 'javascript',
+          level: selectedDifficulty,
+          categorySlug: selectedCategory,
           codeSnippet: selectedCategory === 'objects' 
             ? "const car = { brand: 'Toyota', year: 2020 };"
             : "let x = 10; x = x + 5;",
@@ -108,20 +111,27 @@ export default function FillBlankJsonEditor({ onSave, nodeSlug }) {
     setError('');
     setSuccess('');
     let parsed;
+    let canonical;
     try {
       parsed = JSON.parse(json);
+      if (!Array.isArray(parsed)) {
+        setError('Expected an array of questions.');
+        return;
+      }
     } catch {
       setError('Invalid JSON — please check syntax.');
       return;
     }
     try {
-      validateFillBlankQuestionBatch(parsed);
+      canonical = parsed.map((q) => parseQuizFromWire({ ...q, type: 'fill-blank' }));
+      validateFillBlankQuestionBatch(canonical);
+      validateQuizHierarchy(canonical, await getQuizBankDocument(nodeSlug));
     } catch (validationError) {
       setError(validationError.message);
       return;
     }
 
-    for (const q of parsed) {
+    for (const q of canonical) {
       await saveCustomFillBlankQuestion({
         ...q,
         id: q.id || String(Date.now() + Math.random()),
@@ -194,7 +204,7 @@ export default function FillBlankJsonEditor({ onSave, nodeSlug }) {
       {/* Code Area */}
       <div className="rounded-2xl border border-violet-500/20 bg-[#0d1117] p-4 shadow-inner">
         <p className="mb-3 text-xs text-violet-300/80">
-          Stable fields stay fixed: <code className="font-mono text-violet-200">template</code>, <code className="font-mono text-violet-200">answers</code>, <code className="font-mono text-violet-200">wordBank</code>, and <code className="font-mono text-violet-200">instruction</code> are checked before save. <code className="font-mono text-violet-200">nodeSlug</code> is handled automatically.
+          Stable fields stay fixed: <code className="font-mono text-violet-200">template</code>, <code className="font-mono text-violet-200">answers</code>, <code className="font-mono text-violet-200">wordBank</code>, and <code className="font-mono text-violet-200">instruction</code> are checked before save. <code className="font-mono text-violet-200">domainSlug</code>, <code className="font-mono text-violet-200">level</code>, and <code className="font-mono text-violet-200">categorySlug</code> are the canonical ancestors and must match the current node.
         </p>
         <pre className="text-xs font-mono text-blue-300/90 overflow-x-auto leading-relaxed whitespace-pre">
           {getDynamicExample()}
@@ -204,6 +214,9 @@ export default function FillBlankJsonEditor({ onSave, nodeSlug }) {
       {/* Legend */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2">
         {[
+          { field: 'domainSlug', desc: 'Domain (canonical ancestor)', req: true },
+          { field: 'level', desc: 'beginner | intermediate | advanced', req: true },
+          { field: 'categorySlug', desc: 'Category slug', req: true },
           { field: 'template', desc: 'Code with {{0}}, {{1}}', req: true },
           { field: 'answers', desc: 'Correct words (array)', req: true },
           { field: 'wordBank', desc: 'All selectable words', req: true },
@@ -223,7 +236,7 @@ export default function FillBlankJsonEditor({ onSave, nodeSlug }) {
         <textarea
           value={json}
           onChange={(e) => { setJson(e.target.value); setError(''); setSuccess(''); }}
-          placeholder={`[\n  {\n    "template": "{{0}} x = {{1}};",\n    "instruction": { "en": "...", "ka": "...", "ru": "..." },\n    "answers": ["let", "5"],\n    "wordBank": ["let", "var", "const", "x", "5", "0"],\n    "explanation": { "en": "...", "ka": "...", "ru": "..." }\n  }\n]`}
+          placeholder={`[\n  {\n    "type": "fill-blank",\n    "template": "{{0}} x = {{1}};",\n    "domainSlug": "javascript",\n    "level": "beginner",\n    "categorySlug": "variables",\n    "instruction": { "en": "...", "ka": "...", "ru": "..." },\n    "answers": ["let", "5"],\n    "wordBank": ["let", "var", "const", "x", "5", "0"],\n    "explanation": { "en": "...", "ka": "...", "ru": "..." }\n  }\n]`}
           rows={8}
           className="w-full bg-secondary/30 border border-border/40 rounded-2xl px-4 py-3 font-mono text-xs text-foreground placeholder:text-muted-foreground/40 focus:outline-none focus:ring-2 focus:ring-violet-500/40 resize-y"
         />

@@ -19,7 +19,9 @@ Persistence:
 - Non-DB user state lives in browser localStorage keys: `quiz_nodes_v1`,
   `quiz_active_node_v1`, `quiz_categories_v1`, `quiz_custom_questions_v1`,
   `quiz_custom_fill_blank_v1`, `quiz_auth_token_v1`, `app-theme`, `quiz_lang`.
-- Questions, categories, and history are node-scoped via `node_slug`.
+- Questions, categories, and history are node-scoped via `node_slug` (the DB
+  column). On the wire and in localStorage the same concept is **`domainSlug`**
+  (canonical quiz field); see the canonical contract in §4.
 
 External services for local operation: **none**. No Docker/Redis/DB server.
 Run `pnpm dev` and both processes start locally. The frontend reaches the
@@ -44,12 +46,13 @@ Auth (Clerk Core 3) is wired end-to-end but runtime-optional:
   `VITE_CLERK_PUBLISHABLE_KEY`. Never commit real values.
 
 Route-protection rule (server.js): every `GET` (`/api/categories`,
-`/api/questions`, `/api/fill-blank-questions`, `/health`) is public; every
-mutation (`POST`/`DELETE` on questions, fill-blank, categories) plus
+`/api/questions`, `/api/fill-blank-questions`, `/api/domains`,
+`/api/quiz-bank/:domainSlug`, `/health`) is public; every mutation
+(`POST`/`DELETE` on questions, fill-blank, categories, domains) plus
 `/api/history` (GET and POST) passes `requireAuthOrReject`. History is the
 only user-scoped entity (`quiz_history.user_id`); custom questions, fill-blank
-rows, and categories are currently a **shared global store** (no `user_id`) —
-per-user ownership is a planned Phase-4 (Stripe) change, not current behavior.
+rows, categories, and domains carry `user_id` (builtin rows use `''`) —
+ownership is enforced by the routes, not a shared global store.
 
 Notable dormant dependencies: Stripe SDK packages (`@stripe/*`) are installed
 and split into a `stripe-vendor` manual chunk (`vite.config.js`) but are wired
@@ -74,9 +77,9 @@ into no code — left pinned for Phase 4.
 | Typecheck         | `pnpm typecheck`      |
 | Lint              | `pnpm lint`           |
 | Lint (auto-fix)   | `pnpm lint:fix`       |
+| Test              | `pnpm test`           |
+| Shape parity      | `pnpm verify:shape`   |
 | Format            | (none configured)     |
-| Test (all)        | (none configured)     |
-| Test (single)     | (none configured)     |
 
 ## 3. Code Style
 
@@ -122,6 +125,36 @@ into no code — left pinned for Phase 4.
 - Data model: everything is node-scoped (`node_slug`); categories are scoped
   per node with constants in `src/lib/quizCategories.js` (data) and API access
   via `src/api/categories.js`; active node handled in `src/lib/quizNodes.js`.
+
+### Canonical quiz JSON contract (Phase 4.5 — never hand-roll)
+
+The structural contract for every quiz (market AND localStorage) is locked:
+**`src/lib/schema.js` is the single schema authority** used by BOTH `server.js`
+and the client editors/API layer. Flat quizzes carry their full ancestor chain
+inline: `id`, `type` (`"mcq" | "fill-blank"`), `domainSlug`, `level`
+(`beginner|intermediate|advanced`), `categorySlug`, `source`, `isBuiltIn`
+(derived from `source === 'builtin'`), `userId` + variant fields. Categories
+use `slug/label/domainSlug/source/isBuiltIn/userId`; domains use
+`slug/label/isDefault/source/isBuiltIn/userId/createdAt`. Reference:
+`plan-docs/phase-04.5-json-consistency-plan.md` (this is the canonical spec).
+
+Rules to follow:
+- **Never hand-roll `type`, `isBuiltIn`, or ancestors** in UI/API code. Build
+  quiz/category/domain objects through `src/lib/schema.js`
+  (`normalizeQuizToWire`, `parseQuizFromWire`, `categoryToWire`,
+  `domainToWire`, `buildQuizBankDocument`). The editor JSON tabs use
+  `parseQuizFromWire` + `validateQuizHierarchy` before save
+  (`src/lib/questionValidation.js`).
+- The wire/local shape uses camelCase (`domainSlug`, `level`, `categorySlug`,
+  `userId`); the DB columns stay snake_case (`node_slug`, `difficulty`,
+  `category`, `user_id`) — translations only happen inside `schema.js`. The
+  `node` concept is renamed `domain` on the wire and in UI labels, but DB
+  column names are **not** migrated.
+- Legacy inputs (`nodeSlug`, `difficulty`, `category`, `node_slug`, missing
+  `type`, missing `isBuiltIn`) are accepted and normalized by `schema.js` —
+  but they are never emitted.
+- Verification: `pnpm test` (schema round-trips) and `pnpm verify:shape`
+  (market ⇄ local structural parity against a running backend on 3945).
 - Localization: `src/lib/i18n.jsx` defines en/ka/ru strings.
 - Clerk Core 3 gotchas (repo knowledge, from Phase 3): `getAuth(req)` replaces
   `req.auth`; `<Show when="signed-in|signed-out">` replaces the removed
