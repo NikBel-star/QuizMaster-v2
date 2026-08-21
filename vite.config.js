@@ -30,10 +30,6 @@ export default defineConfig(({ mode }) => {
               return 'ui-vendor'
             }
 
-            if (id.includes('/@stripe/')) {
-              return 'stripe-vendor'
-            }
-
             return
           },
         },

@@ -194,6 +194,26 @@ Trial active (14d) → Dormant (14d) → Locked (no pro)
 
 `DORMANT_DAYS` env var: grace period in days. Changing requires server restart. See `.env.example`.
 
+### Stripe billing (Phase 4B)
+
+Billing is optional at runtime — without Stripe keys the app works exactly as before.
+Server-side Stripe SDK (`stripe` package) is dynamically imported only when `STRIPE_SECRET_KEY` is set.
+
+Routes:
+- `POST /api/webhooks/stripe` — webhook handler (raw-body capture for signature verification)
+- `GET /api/subscriptions` — current subscription status (read-only, no side effects)
+- `POST /api/subscriptions/checkout` — create Stripe Checkout session
+
+Webhook events handled:
+- `checkout.session.completed` → set `plan='pro', status='active'`
+- `customer.subscription.updated` → update `status`, `current_period_end`
+- `customer.subscription.deleted` → set `status='canceled'`
+
+Idempotency: all webhook handlers use `ON CONFLICT(user_id)` keyed by user_id (subscriptions PK).
+
+Env vars (see `.env.example`): `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `STRIPE_PRICE_ID`, `CLIENT_ORIGIN`.
+Never commit real values. Server restart required after changing.
+
 ## 5. Agent Conventions
 
 No repo-local custom agents are defined yet (no `.opencode/` present).
