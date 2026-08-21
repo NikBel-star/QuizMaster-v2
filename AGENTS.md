@@ -162,6 +162,21 @@ Rules to follow:
   (CVE-2026-34076). See `plan-docs/phase-03-clerk-auth-plan.md` for the full
   design.
 
+### Role model (Phase E2)
+
+Roles are determined by `getRole(userId)` in `server.js`:
+- **`guest`**: no userId (anonymous)
+- **`admin`**: userId in `ADMIN_USER_IDS` env var (comma-separated Clerk userIds)
+- **`app_user`**: authenticated user not in admin allowlist
+
+Admin capabilities:
+- Bypass subscription checks (no trial/pro required)
+- Set `requiredTier='free'` on any custom content (makes it guest-accessible)
+- Delete any content (not just own)
+- Overwrite any content (not just own)
+
+`ADMIN_USER_IDS` env var: comma-separated Clerk userIds. Changing requires server restart. See `.env.example`.
+
 ## 5. Agent Conventions
 
 No repo-local custom agents are defined yet (no `.opencode/` present).

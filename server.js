@@ -59,6 +59,27 @@ const TRIAL_DAYS = Number.isFinite(Number(process.env.TRIAL_DAYS)) && Number(pro
   : 14;
 const TRIAL_MS = TRIAL_DAYS * 24 * 60 * 60 * 1000;
 
+// ── Role model (Phase E2) ──────────────────────────────────────────
+// Minimal admin allowlist via env var. Changing admin list requires server restart.
+const ADMIN_USER_IDS = new Set(
+  (process.env.ADMIN_USER_IDS || '').split(',').map(s => s.trim()).filter(Boolean)
+);
+
+function getRole(userId) {
+  if (!userId) return 'guest';
+  if (ADMIN_USER_IDS.has(userId)) return 'admin';
+  return 'app_user';
+}
+
+// Derive effective tier from subscription status (not plan field).
+// Trial users have plan='free', status='trial' — using plan would return 'free'.
+async function getEffectiveTier(userId) {
+  const sub = await getSubscription(userId);
+  if (!sub) return 'trial';
+  if (sub.plan === 'pro' && sub.status === 'active') return 'pro';
+  return 'trial';
+}
+
 // getAuth() is only valid when Clerk middleware is mounted; callers must
 // not invoke it in anonymous mode (no CLERK_SECRET_KEY).
 function getAuthUserId(req) {
