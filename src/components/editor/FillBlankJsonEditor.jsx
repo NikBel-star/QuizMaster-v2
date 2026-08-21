@@ -76,7 +76,8 @@ export default function FillBlankJsonEditor({ onSave, nodeSlug }) {
             en: selectedCategory === 'objects' ? "car.brand accesses the 'brand' property." : "Updating x by adding 5.",
             ka: selectedCategory === 'objects' ? "car.brand წვდება ობიექტის brand თვისებას." : "x-ის განახლება მასზე 5-ის მიმატებით.",
             ru: selectedCategory === 'objects' ? "car.brand обращается к свойству brand." : "Обновление x путем добавления 5."
-          }
+          },
+          requiredTier: 'free'
         },
       ],
       null,

@@ -81,7 +81,8 @@ const getDynamicExample = () => {
       "en": "Explanation why Option 1 is correct.",
       "ka": "ახსნა, თუ რატომ არის ვარიანტი 1 სწორი.",
       "ru": "Объяснение, почему Вариант 1 правильный."
-    }
+    },
+    "requiredTier": "free"
   }
 ]`;
   };

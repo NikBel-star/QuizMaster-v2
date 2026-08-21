@@ -76,6 +76,14 @@ export default function QuestionsList({ questions, onUpdate }) {
                       <span className="text-[10px] font-bold text-primary/80 uppercase">Multiple Choice</span>
                     </>
                   )}
+                  {q.requiredTier && q.requiredTier !== 'free' && (
+                    <span className={cn(
+                      'text-[10px] font-bold uppercase px-1.5 py-0.5 rounded',
+                      q.requiredTier === 'pro' ? 'bg-amber-500/20 text-amber-400' : 'bg-blue-500/20 text-blue-400'
+                    )}>
+                      {q.requiredTier}
+                    </span>
+                  )}
                   <span className="ml-auto text-[10px] text-muted-foreground uppercase">
                     {q.isBuiltIn ? 'Built-in' : 'Custom'}
                   </span>
