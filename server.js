@@ -154,6 +154,7 @@ async function hasAccess(userId) {
 // Mutations only (callers are POST/DELETE custom-content routes). Returns
 // { userId, role } on success, null after sending 401/403. Express 5 forwards
 // route return values as errors, so failure paths MUST return null (never `res`).
+// Stricter than hasAccess(): dormant users can read but NOT write.
 async function requireAccessOr403(req, res) {
   const userId = getAuthUserId(req);
   if (!userId) {
@@ -163,6 +164,12 @@ async function requireAccessOr403(req, res) {
   const role = getRole(userId);
   if (role === 'admin') return { userId, role }; // admin bypasses subscription check
   await provisionTrialIfNeeded(userId);
+  const sub = await getSubscription(userId);
+  // Dormant period: content readable but mutations blocked
+  if (isInDormantPeriod(sub)) {
+    res.status(403).json({ error: 'Pro subscription required to create content', requiredPlan: 'pro' });
+    return null;
+  }
   if (!(await hasAccess(userId))) {
     res.status(403).json({ error: 'Pro subscription required', requiredPlan: 'pro' });
     return null;
