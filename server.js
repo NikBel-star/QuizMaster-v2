@@ -27,10 +27,124 @@ import { clerkMiddleware, requireAuth, getAuth } from '@clerk/express';
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
+// Client origin for CORS and Stripe Checkout redirect URLs.
+const CLIENT_ORIGIN = process.env.CLIENT_ORIGIN || '*';
+
 const app = express();
-app.use(cors());
-app.use(express.json());
+app.use(cors({ origin: CLIENT_ORIGIN, credentials: true }));
 app.use(compression());
+
+// ── Stripe (Phase 4B) ────────────────────────────────────────────────
+// Server-side only; the Stripe SDK never enters the Vite bundle.
+// Billing is optional at runtime — without keys the app works exactly as before.
+const STRIPE_ENABLED = Boolean(process.env.STRIPE_SECRET_KEY);
+let stripe = null;
+if (STRIPE_ENABLED) {
+  const { default: Stripe } = await import('stripe');
+  stripe = new Stripe(process.env.STRIPE_SECRET_KEY);
+}
+
+const STRIPE_WEBHOOK_SECRET = process.env.STRIPE_WEBHOOK_SECRET || '';
+const STRIPE_PRICE_ID = process.env.STRIPE_PRICE_ID || '';
+
+// ── Stripe webhook (raw-body capture BEFORE global express.json()) ───
+// The Stripe-Signature header requires the exact request body bytes.
+// This route is registered first with its own express.json() that captures
+// req.rawBody for signature verification.  All other routes are parsed
+// by the global express.json() registered below.
+if (STRIPE_ENABLED) {
+  app.post('/api/webhooks/stripe',
+    express.json({
+      verify: (req, _res, buf) => { req.rawBody = buf; },
+    }),
+    async (req, res) => {
+      const sig = req.headers['stripe-signature'];
+      if (!sig || !STRIPE_WEBHOOK_SECRET) {
+        return res.status(400).json({ error: 'Missing Stripe signature or webhook secret' });
+      }
+
+      let event;
+      try {
+        event = stripe.webhooks.constructEvent(req.rawBody, sig, STRIPE_WEBHOOK_SECRET);
+      } catch (err) {
+        console.error('Webhook signature verification failed:', err.message);
+        return res.status(400).json({ error: 'Invalid signature' });
+      }
+
+      try {
+        switch (event.type) {
+          case 'checkout.session.completed': {
+            const session = event.data.object;
+            const userId = session.client_reference_id || session.metadata?.userId;
+            if (!userId) {
+              console.error('checkout.session.completed: missing userId', session.id);
+              break;
+            }
+            const customerId = session.customer;
+            const subscriptionId = session.subscription;
+            // Idempotent: keyed by user_id (subscriptions PK).
+            // If row exists, update stripe fields; if not, insert new row.
+            await db.run(
+              `INSERT INTO subscriptions (user_id, stripe_customer_id, stripe_subscription_id, plan, status, updated_at)
+               VALUES (?, ?, ?, 'pro', 'active', ?)
+               ON CONFLICT(user_id) DO UPDATE SET
+                 stripe_customer_id = COALESCE(excluded.stripe_customer_id, stripe_customer_id),
+                 stripe_subscription_id = COALESCE(excluded.stripe_subscription_id, stripe_subscription_id),
+                 plan = 'pro',
+                 status = 'active',
+                 updated_at = excluded.updated_at`,
+              [userId, customerId, subscriptionId, new Date().toISOString()]
+            );
+            break;
+          }
+          case 'customer.subscription.updated': {
+            const sub = event.data.object;
+            const userId = sub.metadata?.userId;
+            if (!userId) {
+              console.error('customer.subscription.updated: missing userId', sub.id);
+              break;
+            }
+            await db.run(
+              `UPDATE subscriptions
+               SET status = ?,
+                   plan = CASE WHEN ? = 'active' THEN 'pro' ELSE plan END,
+                   current_period_end = ?,
+                   updated_at = ?
+               WHERE user_id = ?`,
+              [sub.status, sub.status, sub.current_period_end ? new Date(sub.current_period_end * 1000).toISOString() : null,
+               new Date().toISOString(), userId]
+            );
+            break;
+          }
+          case 'customer.subscription.deleted': {
+            const sub = event.data.object;
+            const userId = sub.metadata?.userId;
+            if (!userId) {
+              console.error('customer.subscription.deleted: missing userId', sub.id);
+              break;
+            }
+            await db.run(
+              `UPDATE subscriptions SET status = 'canceled', updated_at = ? WHERE user_id = ?`,
+              [new Date().toISOString(), userId]
+            );
+            break;
+          }
+          default:
+            // Unhandled event type — return 200 to acknowledge receipt (Refinement 4).
+            break;
+        }
+      } catch (err) {
+        console.error('Webhook handler error:', event.type, err.message);
+      }
+
+      // Always return 200 for successfully-processed events (Stripe retries on non-2xx).
+      res.json({ received: true });
+    }
+  );
+}
+
+// Global JSON parser — all routes below (except the webhook above) use this.
+app.use(express.json());
 
 // Clerk is optional at runtime. With CLERK_SECRET_KEY configured the session
 // middleware is mounted (auth-optional; requireAuthOrReject is applied per-route on
@@ -887,6 +1001,80 @@ app.post('/api/history', requireAuthOrReject, async (req, res) => {
     res.json({ success: true });
   } catch (error) {
     res.status(500).json({ error: error.message });
+  }
+});
+
+// ── Subscriptions (Phase 4B) ──────────────────────────────────────
+
+// GET /api/subscriptions — current subscription status (read-only, no side effects).
+app.get('/api/subscriptions', requireAuthOrReject, async (req, res) => {
+  try {
+    const { userId } = getAuth(req) ?? {};
+    const sub = await getSubscription(userId);
+    if (!sub) {
+      return res.json({ plan: 'free', status: null });
+    }
+    res.json({
+      plan: sub.plan,
+      status: sub.status,
+      trial_ends_at: sub.trial_ends_at,
+      current_period_end: sub.current_period_end,
+    });
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
+// POST /api/subscriptions/checkout — create Stripe Checkout session (Refinement 2: gated by key presence).
+app.post('/api/subscriptions/checkout', requireAuthOrReject, async (req, res) => {
+  if (!STRIPE_ENABLED || !stripe) {
+    return res.status(503).json({ error: 'Billing is not configured' });
+  }
+  try {
+    const { userId } = getAuth(req) ?? {};
+    if (!STRIPE_PRICE_ID) {
+      return res.status(500).json({ error: 'Subscription price not configured' });
+    }
+
+    // Find or create Stripe Customer (keyed by userId in metadata).
+    let customer;
+    const existing = await stripe.customers.search({
+      query: `metadata["userId"]:"${userId}"`,
+    });
+    if (existing.data.length > 0) {
+      customer = existing.data[0];
+    } else {
+      customer = await stripe.customers.create({
+        metadata: { userId },
+      });
+    }
+
+    // Persist stripe_customer_id on the subscriptions row.
+    await db.run(
+      `INSERT INTO subscriptions (user_id, stripe_customer_id, updated_at) VALUES (?, ?, ?)
+       ON CONFLICT(user_id) DO UPDATE SET
+         stripe_customer_id = COALESCE(excluded.stripe_customer_id, stripe_customer_id),
+         updated_at = excluded.updated_at`,
+      [userId, customer.id, new Date().toISOString()]
+    );
+
+    // Create Checkout Session.
+    const session = await stripe.checkout.sessions.create({
+      mode: 'subscription',
+      customer: customer.id,
+      client_reference_id: userId,
+      line_items: [{ price: STRIPE_PRICE_ID, quantity: 1 }],
+      success_url: `${CLIENT_ORIGIN || req.headers.origin}/settings?checkout=success`,
+      cancel_url: `${CLIENT_ORIGIN || req.headers.origin}/settings?checkout=cancel`,
+      subscription_data: {
+        metadata: { userId },
+      },
+    });
+
+    res.json({ url: session.url });
+  } catch (error) {
+    console.error('Checkout session error:', error.message);
+    res.status(500).json({ error: 'Failed to create checkout session' });
   }
 });
 
