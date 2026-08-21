@@ -80,11 +80,21 @@ function getRole(userId) {
 
 // Derive effective tier from subscription status (not plan field).
 // Trial users have plan='free', status='trial' — using plan would return 'free'.
+// During dormant period, returns 'trial' (content remains accessible).
 async function getEffectiveTier(userId) {
   const sub = await getSubscription(userId);
   if (!sub) return 'trial';
   if (sub.plan === 'pro' && sub.status === 'active') return 'pro';
-  return 'trial';
+  if (sub.status === 'trial') {
+    if (!sub.trial_ends_at || Date.parse(sub.trial_ends_at) > Date.now()) {
+      return 'trial'; // trial active
+    }
+    // Trial expired — check dormant grace period
+    if (isInDormantPeriod(sub)) {
+      return 'trial'; // dormant grace
+    }
+  }
+  return 'trial'; // fallback (expired/dormant-expired/canceled)
 }
 
 // getAuth() is only valid when Clerk middleware is mounted; callers must
