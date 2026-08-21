@@ -118,14 +118,6 @@ let db;
 
 const DEFAULT_NODE_SLUG = 'javascript';
 
-function normalizeNodeSlug(value) {
-  return String(value || DEFAULT_NODE_SLUG)
-    .trim()
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-+|-+$/g, '') || DEFAULT_NODE_SLUG;
-}
-
 function parseMcqRow(row) {
   return normalizeMcqToWire(row);
 }
@@ -135,7 +127,7 @@ function parseFillBlankRow(row) {
 }
 
 function normalizeCategorySlug(value) {
-  return normalizeNodeSlug(value);
+  return normalizeSlug(value);
 }
 
 function normalizeCategoryLabel(value, slug) {
@@ -478,7 +470,7 @@ app.get('/api/quiz-bank/:domainSlug', async (req, res) => {
 // ── Categories ──────────────────────────────────────────────────
 app.get('/api/categories', async (req, res) => {
   try {
-    const nodeSlug = normalizeNodeSlug(req.query.domainSlug || req.query.nodeSlug || req.query.node_slug);
+    const nodeSlug = normalizeSlug(req.query.domainSlug || req.query.nodeSlug || req.query.node_slug);
     const requestedSource = req.query.source || 'custom';
     const userId = getAuthUserId(req);
     const hasCustomAccess = Boolean(userId) && (await hasAccess(userId));
@@ -528,7 +520,7 @@ app.post('/api/categories', requireAuthOrReject, async (req, res) => {
     const body = req.body || {};
     const slug = normalizeCategorySlug(body.slug);
     const label = normalizeCategoryLabel(body.label, slug);
-    const nodeSlug = normalizeNodeSlug(body.domainSlug || body.nodeSlug || body.node_slug);
+    const nodeSlug = normalizeSlug(body.domainSlug || body.nodeSlug || body.node_slug);
     const source = body.source || 'custom';
 
 // Builtin content is immutable + public; never let a user's INSERT
@@ -561,7 +553,7 @@ app.delete('/api/categories/:slug', requireAuthOrReject, async (req, res) => {
     const userId = await requireAccessOr403(req, res);
     if (!userId) return;
     const slug = normalizeCategorySlug(req.params.slug);
-    const nodeSlug = normalizeNodeSlug(req.query.domainSlug || req.query.nodeSlug || req.query.node_slug);
+    const nodeSlug = normalizeSlug(req.query.domainSlug || req.query.nodeSlug || req.query.node_slug);
     await db.run('DELETE FROM categories WHERE slug = ? AND node_slug = ? AND user_id = ?', [slug, nodeSlug, userId]);
     res.json({ success: true });
   } catch (error) {
@@ -571,7 +563,7 @@ app.delete('/api/categories/:slug', requireAuthOrReject, async (req, res) => {
 
 app.get('/api/questions', async (req, res) => {
   try {
-    const nodeSlug = normalizeNodeSlug(req.query.domainSlug || req.query.nodeSlug || req.query.node_slug);
+    const nodeSlug = normalizeSlug(req.query.domainSlug || req.query.nodeSlug || req.query.node_slug);
     const requestedSource = req.query.source || 'custom';
     const userId = getAuthUserId(req);
     const hasCustomAccess = Boolean(userId) && (await hasAccess(userId));
@@ -620,7 +612,7 @@ app.post('/api/questions', requireAuthOrReject, async (req, res) => {
     const userId = await requireAccessOr403(req, res);
     if (!userId) return;
     const q = req.body;
-    const nodeSlug = normalizeNodeSlug(q.nodeSlug || q.node_slug);
+    const nodeSlug = normalizeSlug(q.nodeSlug || q.node_slug);
     const source = q.source || 'custom';
     let id = resolveContentId(q.id);
     // Builtin content is immutable + public; never let a user's INSERT
@@ -660,7 +652,7 @@ app.delete('/api/questions/:id', requireAuthOrReject, async (req, res) => {
 // ── Fill-Blank Questions ────────────────────────────────────────
 app.get('/api/fill-blank-questions', async (req, res) => {
   try {
-    const nodeSlug = normalizeNodeSlug(req.query.domainSlug || req.query.nodeSlug || req.query.node_slug);
+    const nodeSlug = normalizeSlug(req.query.domainSlug || req.query.nodeSlug || req.query.node_slug);
     const requestedSource = req.query.source || 'custom';
     const userId = getAuthUserId(req);
     const hasCustomAccess = Boolean(userId) && (await hasAccess(userId));
@@ -720,7 +712,7 @@ app.post('/api/fill-blank-questions', requireAuthOrReject, async (req, res) => {
     } else if (existing?.user_id && existing.user_id !== userId) {
       return res.status(409).json({ error: 'Question belongs to another user' });
     }
-    const nodeSlug = normalizeNodeSlug(q.nodeSlug || q.node_slug);
+    const nodeSlug = normalizeSlug(q.nodeSlug || q.node_slug);
     const source = q.source || 'custom';
     const canon = parseQuizFromWire({ ...q, type: 'fill-blank' });
     const dbShape = quizToDb({ ...canon, id, domainSlug: nodeSlug, source, userId });

@@ -186,7 +186,7 @@ const getDynamicExample = () => {
           value={jsonText}
           onChange={(e) => setJsonText(e.target.value)}
           className="bg-secondary/30 border-border/40 min-h-[180px] font-mono text-sm rounded-2xl focus-visible:ring-primary/50"
-          placeholder='[ { "category": "variables", ... } ]'
+          placeholder='[ { "categorySlug": "variables", ... } ]'
         />
       </div>
 
