@@ -6,8 +6,7 @@ import sqlite3 from 'sqlite3';
 import path from 'path';
 import { randomUUID } from 'crypto';
 import { fileURLToPath } from 'url';
-import { defaultQuestions, CATEGORIES } from './src/lib/quizData.js';
-import { fillBlankQuestions } from './src/lib/fillBlankData.js';
+import { defaultQuestions, CATEGORIES, fillBlankQuestions } from './server/seed-data.js';
 import {
   normalizeMcqToWire,
   normalizeFillBlankToWire,
