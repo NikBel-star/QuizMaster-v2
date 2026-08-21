@@ -494,13 +494,17 @@ app.get('/api/quiz-bank/:domainSlug', async (req, res) => {
       db.all(`SELECT * FROM fill_blank_questions ${where} ORDER BY id ASC`, params),
     ]);
 
+    const allQuizzes = [
+      ...mcqRows.map(normalizeMcqToWire),
+      ...fillRows.map(normalizeFillBlankToWire),
+    ];
+    // Filter by requiredTier and user role (Phase E2.4)
+    const visibleQuizzes = allQuizzes.filter(q => hasAccessFor(userId, q));
+
     const doc = buildQuizBankDocument({
       domain: domainToWire(domainRow),
       categories: categories.map(categoryToWire),
-      quizzes: [
-        ...mcqRows.map(normalizeMcqToWire),
-        ...fillRows.map(normalizeFillBlankToWire),
-      ],
+      quizzes: visibleQuizzes,
     });
     res.json(doc);
   } catch (error) {
@@ -648,7 +652,9 @@ app.get('/api/questions', async (req, res) => {
     const where = clauses.length ? `WHERE ${clauses.join(' AND ')}` : '';
     const rows = await db.all(`SELECT * FROM custom_questions ${where} ORDER BY id ASC`, params);
     const questions = rows.map(parseMcqRow);
-    res.json(questions);
+    // Filter by requiredTier and user role (Phase E2.4)
+    const visible = questions.filter(q => hasAccessFor(userId, q));
+    res.json(visible);
   } catch (error) {
     res.status(500).json({ error: error.message });
   }
@@ -747,7 +753,9 @@ app.get('/api/fill-blank-questions', async (req, res) => {
     const where = clauses.length ? `WHERE ${clauses.join(' AND ')}` : '';
     const rows = await db.all(`SELECT * FROM fill_blank_questions ${where} ORDER BY id ASC`, params);
     const questions = rows.map(parseFillBlankRow);
-    res.json(questions);
+    // Filter by requiredTier and user role (Phase E2.4)
+    const visible = questions.filter(q => hasAccessFor(userId, q));
+    res.json(visible);
   } catch (error) {
     res.status(500).json({ error: error.message });
   }
