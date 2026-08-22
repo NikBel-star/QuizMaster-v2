@@ -45,7 +45,7 @@ if (STRIPE_ENABLED) {
 }
 
 const STRIPE_WEBHOOK_SECRET = process.env.STRIPE_WEBHOOK_SECRET || '';
-const STRIPE_PRICE_ID = process.env.STRIPE_PRICE_ID || '';
+const STRIPE_PRICE_ID_FALLBACK = process.env.STRIPE_PRICE_ID || '';
 
 // ── Stripe webhook (raw-body capture BEFORE global express.json()) ───
 // The Stripe-Signature header requires the exact request body bytes.
@@ -82,18 +82,21 @@ if (STRIPE_ENABLED) {
             }
             const customerId = session.customer;
             const subscriptionId = session.subscription;
+            const now = new Date().toISOString();
             // Idempotent: keyed by user_id (subscriptions PK).
             // If row exists, update stripe fields; if not, insert new row.
+            // paid_at is only set on first purchase (COALESCE preserves existing value).
             await db.run(
-              `INSERT INTO subscriptions (user_id, stripe_customer_id, stripe_subscription_id, plan, status, updated_at)
-               VALUES (?, ?, ?, 'pro', 'active', ?)
+              `INSERT INTO subscriptions (user_id, stripe_customer_id, stripe_subscription_id, plan, status, paid_at, updated_at)
+               VALUES (?, ?, ?, 'pro', 'active', ?, ?)
                ON CONFLICT(user_id) DO UPDATE SET
                  stripe_customer_id = COALESCE(excluded.stripe_customer_id, stripe_customer_id),
                  stripe_subscription_id = COALESCE(excluded.stripe_subscription_id, stripe_subscription_id),
                  plan = 'pro',
                  status = 'active',
+                 paid_at = COALESCE(subscriptions.paid_at, excluded.paid_at),
                  updated_at = excluded.updated_at`,
-              [userId, customerId, subscriptionId, new Date().toISOString()]
+              [userId, customerId, subscriptionId, now, now]
             );
             break;
           }
@@ -126,6 +129,37 @@ if (STRIPE_ENABLED) {
             await db.run(
               `UPDATE subscriptions SET status = 'canceled', updated_at = ? WHERE user_id = ?`,
               [new Date().toISOString(), userId]
+            );
+            break;
+          }
+          case 'invoice.payment_succeeded': {
+            const invoice = event.data.object;
+            const subscriptionId = invoice.subscription;
+            if (!subscriptionId) {
+              console.error('invoice.payment_succeeded: missing subscription id', invoice.id);
+              break;
+            }
+            // Resolve userId via stripe_subscription_id lookup.
+            const subRow = await db.get(
+              'SELECT user_id FROM subscriptions WHERE stripe_subscription_id = ?',
+              [subscriptionId]
+            );
+            if (!subRow) {
+              console.error('invoice.payment_succeeded: no subscription row for', subscriptionId);
+              break;
+            }
+            // Extend expires_at from the new period end.
+            const periodEnd = invoice.lines?.data?.[0]?.period?.end;
+            const expiresAt = periodEnd
+              ? new Date(periodEnd * 1000).toISOString()
+              : new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString();
+            await db.run(
+              `UPDATE subscriptions
+               SET expires_at = ?,
+                   current_period_end = ?,
+                   updated_at = ?
+               WHERE user_id = ?`,
+              [expiresAt, expiresAt, new Date().toISOString(), subRow.user_id]
             );
             break;
           }
@@ -162,6 +196,35 @@ const requireAuthOrReject = CLERK_ENABLED
   ? requireAuth()
   : (req, res) => res.status(401).json({ error: 'Authentication required' });
 
+// ── App Settings Cache (Phase E4.5) ─────────────────────────────
+let settingsCache = {};
+let settingsLoaded = false;
+
+async function loadSettingsCache() {
+  const rows = await db.all('SELECT key, value FROM app_settings');
+  settingsCache = {};
+  for (const r of rows) settingsCache[r.key] = r.value;
+  settingsLoaded = true;
+}
+
+async function getSetting(key) {
+  if (!settingsLoaded) await loadSettingsCache();
+  return settingsCache[key] ?? null;
+}
+
+async function setSetting(key, value, userId = '') {
+  await db.run(
+    `INSERT INTO app_settings (key, value, updated_at, updated_by)
+     VALUES (?, ?, ?, ?)
+     ON CONFLICT(key) DO UPDATE SET
+       value = excluded.value,
+       updated_at = excluded.updated_at,
+       updated_by = excluded.updated_by`,
+    [key, value, new Date().toISOString(), userId]
+  );
+  settingsCache[key] = value;
+}
+
 // ── Entitlements — the single authorization seam (Phase 4A) ───────────
 // hasAccess() is the ONLY entitlement check; no scattered isTrial/isPro
 // branches in routers. Trial provisioning happens ONLY inside mutation
@@ -192,6 +255,19 @@ function getRole(userId) {
   return 'app_user';
 }
 
+async function requireAdmin(req, res) {
+  const userId = getAuthUserId(req);
+  if (!userId) {
+    res.status(401).json({ error: 'Authentication required' });
+    return null;
+  }
+  if (getRole(userId) !== 'admin') {
+    res.status(403).json({ error: 'Admin access required' });
+    return null;
+  }
+  return userId;
+}
+
 // Derive effective tier from subscription status (not plan field).
 // Trial users have plan='free', status='trial' — using plan would return 'free'.
 // During dormant period, returns 'trial' (content remains accessible).
@@ -204,7 +280,7 @@ async function getEffectiveTier(userId) {
       return 'trial'; // trial active
     }
     // Trial expired — check dormant grace period
-    if (isInDormantPeriod(sub)) {
+    if (await isInDormantPeriod(sub)) {
       return 'trial'; // dormant grace
     }
   }
@@ -228,7 +304,9 @@ async function getSubscription(userId) {
 async function provisionTrialIfNeeded(userId) {
   const row = await getSubscription(userId);
   if (row) return row;
-  const trialEndsAt = new Date(Date.now() + TRIAL_MS).toISOString();
+  const trialDays = Number(await getSetting('trial_days')) || TRIAL_DAYS;
+  const trialMs = trialDays * 24 * 60 * 60 * 1000;
+  const trialEndsAt = new Date(Date.now() + trialMs).toISOString();
   await db.run(
     `INSERT INTO subscriptions (user_id, plan, status, trial_ends_at, updated_at)
      VALUES (?, 'free', 'trial', ?, ?)`,
@@ -239,12 +317,13 @@ async function provisionTrialIfNeeded(userId) {
 
 // Check if a subscription is in the dormant grace period after trial expiration.
 // Returns true if trial has expired but dormant period hasn't.
-function isInDormantPeriod(sub) {
+async function isInDormantPeriod(sub) {
   if (!sub || sub.status !== 'trial' || !sub.trial_ends_at) return false;
   const trialEnd = Date.parse(sub.trial_ends_at);
   if (trialEnd > Date.now()) return false; // trial still active
-  const dormantEnd = trialEnd + DORMANT_MS;
-  return Date.now() < dormantEnd;
+  const dormantDays = Number(await getSetting('dormant_days')) || DORMANT_DAYS;
+  const dormantMs = dormantDays * 24 * 60 * 60 * 1000;
+  return Date.now() < trialEnd + dormantMs;
 }
 
 async function hasAccess(userId) {
@@ -257,7 +336,7 @@ async function hasAccess(userId) {
       return true; // trial active
     }
     // Trial expired — check dormant grace period
-    if (isInDormantPeriod(sub)) {
+    if (await isInDormantPeriod(sub)) {
       return true; // dormant grace
     }
   }
@@ -280,7 +359,7 @@ async function requireAccessOr403(req, res) {
   await provisionTrialIfNeeded(userId);
   const sub = await getSubscription(userId);
   // Dormant period: content readable but mutations blocked
-  if (isInDormantPeriod(sub)) {
+  if (await isInDormantPeriod(sub)) {
     res.status(403).json({ error: 'Pro subscription required to create content', requiredPlan: 'pro' });
     return null;
   }
@@ -299,6 +378,23 @@ async function hasAccessFor(userId, quiz) {
   if (quiz?.requiredTier === 'free') return true;
   if (!userId) return false; // guest
   return hasAccess(userId); // trial or pro
+}
+
+// Enforce custom quiz count limit (Phase E4.5).
+// Returns true if the user can create more, false if limit reached.
+async function enforceCustomQuizLimit(userId, role) {
+  if (role === 'admin') return true; // admin bypasses count limit
+  const maxSetting = await getSetting('max_custom_quizzes');
+  const max = Number(maxSetting) || 50;
+  const { total } = await db.get(
+    `SELECT (
+       (SELECT COUNT(*) FROM custom_questions WHERE user_id = ? AND source != 'builtin')
+       +
+       (SELECT COUNT(*) FROM fill_blank_questions WHERE user_id = ? AND source != 'builtin')
+     ) AS total`,
+    [userId, userId]
+  );
+  return total < max;
 }
 
 let db;
@@ -523,9 +619,46 @@ async function initializeDB() {
   await ensureColumn('quiz_history', 'node_slug', "node_slug TEXT DEFAULT 'javascript'");
   await ensureColumn('quiz_history', 'user_id', "user_id TEXT DEFAULT ''");
 
+  // ── App Settings table (Phase E4.5) ──────────────────────────
+  await db.exec(`
+    CREATE TABLE IF NOT EXISTS app_settings (
+      key        TEXT PRIMARY KEY,
+      value      TEXT NOT NULL,
+      updated_at TEXT,
+      updated_by TEXT DEFAULT ''
+    );
+  `);
+
+  const defaultSettings = {
+    'trial_days':           String(TRIAL_DAYS),
+    'dormant_days':         String(DORMANT_DAYS),
+    'max_custom_quizzes':   '50',
+    'pricing_month_1':      process.env.STRIPE_PRICE_ID || '',
+    'pricing_month_2':      '',
+    'pricing_month_3':      '',
+    'pricing_week_1':       '',
+    'pricing_week_2':       '',
+    'pricing_week_3':       '',
+    'pricing_year_1':       '',
+    'pricing_year_2':       '',
+    'pricing_year_3':       '',
+  };
+  for (const [k, v] of Object.entries(defaultSettings)) {
+    await db.run(
+      `INSERT OR IGNORE INTO app_settings (key, value, updated_at) VALUES (?, ?, ?)`,
+      [k, v, new Date().toISOString()]
+    );
+  }
+
+  // ── Subscription columns (Phase E4.5) ────────────────────────
+  await ensureColumn('subscriptions', 'expires_at', "expires_at TEXT");
+  await ensureColumn('subscriptions', 'purchase_type', "purchase_type TEXT DEFAULT 'subscription'");
+  await ensureColumn('subscriptions', 'paid_at', "paid_at TEXT");
+
   await seedBuiltInDomain();
   await seedBuiltInCategories();
   await seedBuiltInQuestions();
+  await loadSettingsCache();
 }
 
 // ── Domains ─────────────────────────────────────────────────────
@@ -819,6 +952,14 @@ app.post('/api/questions', requireAuthOrReject, async (req, res) => {
     const auth = await requireAccessOr403(req, res);
     if (!auth) return;
     const { userId, role } = auth;
+    // Enforce custom quiz count limit.
+    if (!(await enforceCustomQuizLimit(userId, role))) {
+      const maxSetting = await getSetting('max_custom_quizzes');
+      return res.status(403).json({
+        error: 'Custom quiz limit reached',
+        limit: Number(maxSetting) || 50,
+      });
+    }
     const q = req.body;
     const nodeSlug = normalizeSlug(q.nodeSlug || q.node_slug);
     const source = q.source || 'custom';
@@ -920,6 +1061,14 @@ app.post('/api/fill-blank-questions', requireAuthOrReject, async (req, res) => {
     const auth = await requireAccessOr403(req, res);
     if (!auth) return;
     const { userId, role } = auth;
+    // Enforce custom quiz count limit.
+    if (!(await enforceCustomQuizLimit(userId, role))) {
+      const maxSetting = await getSetting('max_custom_quizzes');
+      return res.status(403).json({
+        error: 'Custom quiz limit reached',
+        limit: Number(maxSetting) || 50,
+      });
+    }
     const q = req.body;
     let id = resolveContentId(q.id);
     // Builtin content is immutable + public; never let a user's INSERT
@@ -1012,15 +1161,61 @@ app.get('/api/subscriptions', requireAuthOrReject, async (req, res) => {
     const { userId } = getAuth(req) ?? {};
     const sub = await getSubscription(userId);
     if (!sub) {
-      return res.json({ plan: 'free', status: null, isCustomContentAllowed: false });
+      return res.json({
+        plan: 'free',
+        status: null,
+        expires_at: null,
+        purchase_type: null,
+        isCustomContentAllowed: false,
+      });
     }
     res.json({
       plan: sub.plan,
       status: sub.status,
       trial_ends_at: sub.trial_ends_at,
       current_period_end: sub.current_period_end,
+      expires_at: sub.expires_at,
+      purchase_type: sub.purchase_type,
       isCustomContentAllowed: await hasAccess(userId),
     });
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
+// ── Admin Settings API (Phase E4.5) ────────────────────────────
+app.get('/api/admin/settings', requireAuthOrReject, async (req, res) => {
+  try {
+    const userId = await requireAdmin(req, res);
+    if (!userId) return;
+    if (!settingsLoaded) await loadSettingsCache();
+    res.json(settingsCache);
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
+app.put('/api/admin/settings', requireAuthOrReject, async (req, res) => {
+  try {
+    const userId = await requireAdmin(req, res);
+    if (!userId) return;
+    const updates = req.body;
+    if (!updates || typeof updates !== 'object') {
+      return res.status(400).json({ error: 'Request body must be a JSON object' });
+    }
+    const allowed = new Set([
+      'trial_days', 'dormant_days', 'max_custom_quizzes',
+      'pricing_month_1', 'pricing_month_2', 'pricing_month_3',
+      'pricing_week_1', 'pricing_week_2', 'pricing_week_3',
+      'pricing_year_1', 'pricing_year_2', 'pricing_year_3',
+    ]);
+    const applied = {};
+    for (const [k, v] of Object.entries(updates)) {
+      if (!allowed.has(k)) continue;
+      await setSetting(k, String(v), userId);
+      applied[k] = String(v);
+    }
+    res.json({ success: true, applied });
   } catch (error) {
     res.status(500).json({ error: error.message });
   }
@@ -1033,8 +1228,16 @@ app.post('/api/subscriptions/checkout', requireAuthOrReject, async (req, res) =>
   }
   try {
     const { userId } = getAuth(req) ?? {};
-    if (!STRIPE_PRICE_ID) {
-      return res.status(500).json({ error: 'Subscription price not configured' });
+
+    // Resolve priceId from periodId (default: 'month_1').
+    const periodId = req.body.periodId || 'month_1';
+    const settingKey = `pricing_${periodId}`;
+    let priceId = await getSetting(settingKey);
+    if (!priceId) {
+      priceId = periodId === 'month_1' ? STRIPE_PRICE_ID_FALLBACK : '';
+    }
+    if (!priceId) {
+      return res.status(400).json({ error: `No price configured for period: ${periodId}` });
     }
 
     // Find or create Stripe Customer (keyed by userId in metadata).
@@ -1059,12 +1262,12 @@ app.post('/api/subscriptions/checkout', requireAuthOrReject, async (req, res) =>
       [userId, customer.id, new Date().toISOString()]
     );
 
-    // Create Checkout Session.
+    // Create Checkout Session with resolved priceId.
     const session = await stripe.checkout.sessions.create({
       mode: 'subscription',
       customer: customer.id,
       client_reference_id: userId,
-      line_items: [{ price: STRIPE_PRICE_ID, quantity: 1 }],
+      line_items: [{ price: priceId, quantity: 1 }],
       success_url: `${CLIENT_ORIGIN || req.headers.origin}/settings?checkout=success`,
       cancel_url: `${CLIENT_ORIGIN || req.headers.origin}/settings?checkout=cancel`,
       subscription_data: {
