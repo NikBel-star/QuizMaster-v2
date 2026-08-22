@@ -48,6 +48,12 @@ export function hasProSubscription(sub) {
   return sub.plan === 'pro' && sub.status === 'active';
 }
 
+// Server-authoritative check: mirrors hasAccess() logic (pro, trial, dormant).
+// The server computes this on GET /api/subscriptions — client just reads the flag.
+export function hasCustomContentAccess(sub) {
+  return Boolean(sub?.isCustomContentAllowed);
+}
+
 // Check if billing is available (Stripe configured + user signed in).
 export function isBillingAvailable() {
   return isAuthEnabled() && isSignedIn();

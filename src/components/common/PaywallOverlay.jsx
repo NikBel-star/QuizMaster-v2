@@ -1,19 +1,20 @@
 // Minimal paywall overlay for custom content surfaces (Phase 4C).
-// Shows a lock icon + "Go Pro" CTA when the user lacks a Pro subscription.
+// Shows a lock icon + "Go Pro" CTA when the user lacks content access.
+// Server-authoritative: isCustomContentAllowed from GET /api/subscriptions.
 // This is NEVER a security mechanism — the server enforces access via
 // requireAccessOr403().  The overlay is purely informational/UX.
 
 import React from 'react';
 import { Lock } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { startCheckout, hasProSubscription, isBillingAvailable } from '@/api/subscriptions';
+import { startCheckout, hasCustomContentAccess, isBillingAvailable } from '@/api/subscriptions';
 
 export default function PaywallOverlay({ subscription, children }) {
   // Billing not configured or user not signed in — show content (no paywall).
   if (!isBillingAvailable()) return children;
 
-  // Pro user — show content.
-  if (hasProSubscription(subscription)) return children;
+  // Server-authoritative: trial/pro/dormant users can access custom content.
+  if (hasCustomContentAccess(subscription)) return children;
 
   // Free/trial user — show paywall overlay.
   return (

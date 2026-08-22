@@ -1012,13 +1012,14 @@ app.get('/api/subscriptions', requireAuthOrReject, async (req, res) => {
     const { userId } = getAuth(req) ?? {};
     const sub = await getSubscription(userId);
     if (!sub) {
-      return res.json({ plan: 'free', status: null });
+      return res.json({ plan: 'free', status: null, isCustomContentAllowed: false });
     }
     res.json({
       plan: sub.plan,
       status: sub.status,
       trial_ends_at: sub.trial_ends_at,
       current_period_end: sub.current_period_end,
+      isCustomContentAllowed: await hasAccess(userId),
     });
   } catch (error) {
     res.status(500).json({ error: error.message });
